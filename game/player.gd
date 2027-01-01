@@ -89,6 +89,7 @@ func reset_pose() -> void:
 	pitch = -0.052
 	facing = 0
 	model.rotation.y = 0
+	model.reset_animation()
 	motion = Motion.new()
 
 func movement_input() -> Vector2:
@@ -220,9 +221,6 @@ func advance(dt: float, axes: Vector2, focus: bool, planted: bool, intense: bool
 		motion.mode == Motion.Mode.CHARGE and planar.length()>0.5,
 		motion.mode == Motion.Mode.SPRINT and not airborne,airborne,velocity.y,
 		(1.88-height)/0.55,landing)
-
-	if traversal.kick_pose>0 and airborne:
-		model.kick(traversal.kick_pose/0.16)
 
 func update_camera(dt: float) -> void:
 	var space := get_world_3d().direct_space_state

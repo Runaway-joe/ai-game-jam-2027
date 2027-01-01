@@ -151,3 +151,11 @@ Run both suites from the game directory with `godot --headless --script tests/mo
 Joe used a dart to reach a wall, then kicked off and landed on the opposite wall. When he tried to follow the kick with a second dart, changing focus and trying assisted targeting produced no attack. Codex found that the first dart stayed spent throughout the wall kick. Joe chose to restore one dart on a successful wall kick or boosted wall leap. Touching a wall alone gives no refresh.
 
 Codex added tests that reproduced the failure for both kicks, then changed the wall push to end any remaining dart motion and restore one use. Godot 4.8 on Linux passed 61 movement, 24 traversal and 42 combat checks. The next Windows playtest is a wall kick into a dummy attack. The missing target indicator remains an open question.
+
+### January 1, 2027 — Giving the movement weight
+
+Joe approved a procedural animation pass on the existing training character after the wall kick patch. The aim was to make acceleration, surface contact and combat intent easier to see while keeping the controls and movement physics intact.
+
+Codex added distance-driven steps, ground probes and two-link leg posing, torso counter-rotation, arm balance, braking, landing preparation and impact compression. Wall kicks, climbs and darts have distinct poses. The arms now respond to stone formation, release, gathering, pulling, pinning and shielding. These gestures follow the action without delaying input.
+
+Codex inspected twelve staged poses in Godot and adjusted shoulder rotation on throws and the timing of sprint compression. Five new checks cover sprint foot lift and support, controller position, landing strength, throwing and reset. Godot 4.8 on Linux passed all 132 checks twice (61 movement, 24 traversal, 47 combat and animation). The pose review used staged frames. Joe's Windows playtest will assess transitions, foot sliding and how the wall kick chain feels in motion.

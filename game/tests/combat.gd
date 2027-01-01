@@ -177,6 +177,34 @@ func run() -> void:
 		check(c.dash_time>0 and c.dash_velocity.z>0,"second dart travels away from wall")
 		release()
 		fresh()
+	# Sweep a full gait cycle and verify that posing doesn't move the controller.
+	var rig = p.model
+	var origin: Transform3D = p.global_transform
+	var stable := true
+	var lifted := [false,false]
+	var grounded := [false,false]
+	for frame in 90:
+		rig.pose(DT,Vector3.FORWARD*8,0,0,0,false,false,false,true,false,0,0,0)
+		for j in 2:
+			var ankle: Transform3D = rig.boots[j].global_transform
+			var height: float = ankle.origin.y-p.global_position.y
+			stable = stable and ankle.is_finite() and height>=0.07
+			lifted[j] = lifted[j] or height>0.22
+			grounded[j] = grounded[j] or height<0.09
+	check(stable and lifted.all(func(x): return x) and grounded.all(func(x): return x),"both feet lift and support sprint")
+	check(p.global_transform==origin,"pose leaves controller unchanged")
+	rig.reset_animation()
+	rig.pose(DT,Vector3.ZERO,0,0,0,false,false,false,false,false,0,0,0.95)
+	var hard: float = rig.position.y
+	rig.reset_animation()
+	rig.pose(DT,Vector3.ZERO,0,0,0,false,false,false,false,false,0,0,0.25)
+	check(hard<rig.position.y,"harder landing compresses further")
+	rig.throw_time = 0.27
+	for frame in 5:
+		rig.pose(DT,Vector3.ZERO,0,0,0,false,false,false,false,false,0,0,0)
+	check(rig.arms[1].rotation.x>1.2,"cast follows through")
+	fresh()
+	check(rig.throw_time==0 and rig.impact==0,"reset clears animation transients")
 	p.set_physics_process(true)
 	c.set_physics_process(true)
 	for k in [KEY_ALT,KEY_CTRL]:

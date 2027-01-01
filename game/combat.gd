@@ -148,6 +148,7 @@ func begin_pull() -> void:
 func finish() -> void:
 	if hand:
 		if state == FORM:
+			p.model.throw_time = 0.27
 			hand.speed = hand.global_position.direction_to(aim_point)*(13+hand.mass*5)
 			hand.aim(hand.speed)
 			hand.age = 0
@@ -195,8 +196,6 @@ func command(dt: float, down: bool, alt: bool, ctrl: bool, shift: bool) -> void:
 		var desired: Vector3 = origin+side*0.88+forward*0.50
 		var surface := trace(origin,desired)
 		hand.global_position = desired if surface.is_empty() else surface.position+surface.normal*0.05
-		p.model.arms[1].rotation.x = 0.7+lift*0.86
-		p.model.arms[1].rotation.z = 0.7
 		hand.aim(aim_point-hand.global_position)
 	elif state == GATHER:
 		charge = minf(1,charge+dt)
@@ -213,8 +212,6 @@ func command(dt: float, down: bool, alt: bool, ctrl: bool, shift: bool) -> void:
 			hand.global_position += hand.speed*dt
 		if hand.carrier:
 			hand.carrier.move_and_collide(hand.speed*dt)
-	if state in [PULL,GUARD,GATHER,PIN]:
-		p.model.arms[0].rotation.x = 1.22 if state != PIN else 0.58
 	if state == GUARD:
 		var toward := chest().direction_to(aim_point)
 		hand.global_position = chest()+toward*1.25

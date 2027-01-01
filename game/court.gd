@@ -49,6 +49,9 @@ func _ready() -> void:
 	G.box(self,Vector3(-5,3.24,-2),Vector3(6.01,0.13,0.84),"f5ae46")
 	for y in [1,2,3]:
 		G.box(self,Vector3(-5,y,-1.58),Vector3(5.97,0.023,0.015),"91acac")
+	# Low cover on the right, with room to approach from either side.
+	G.box(self, Vector3(5,0.675,-2), Vector3(6,1.35,0.8), "395867", true)
+	G.box(self, Vector3(5,1.29,-2), Vector3(6.01,0.10,0.82), "57d1b4")
 	dummy()
 	var hud := Hud.new()
 	add_child(hud)

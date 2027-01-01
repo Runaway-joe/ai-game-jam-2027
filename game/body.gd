@@ -50,22 +50,26 @@ func _ready() -> void:
 		G.box(elbow,Vector3(0,-0.337,0),Vector3.ONE*0.143,DARK)
 
 # World-space yaw goals let the feet, chest and eyes turn independently.
-func pose(dt: float, velocity: Vector3, goal: float, gaze: float, pitch: float, focus: bool, planted: bool, charge: bool, burst: bool) -> void:
+func pose(dt: float, velocity: Vector3, goal: float, gaze: float, pitch: float, focus: bool, planted: bool, charge: bool, sprint: bool, air: bool, rise: float, crouch: float, landing: float) -> void:
 	rotation.y = rotate_toward(rotation.y,goal,dt*11)
 	var offset := wrapf(gaze-rotation.y,-PI,PI) if focus else 0.0
 	var chest := clampf(offset*0.46,-0.88,0.88)
 	torso.rotation.y = rotate_toward(torso.rotation.y,chest,dt*9)
 	head.rotation.y = rotate_toward(head.rotation.y,clampf(offset-torso.rotation.y,-1.22,1.22),dt*14)
 	var lean := -0.38 if charge else (-0.18 if planted else -0.045)
+	if sprint:
+		lean = -0.30
+	lean -= crouch*0.49 + landing*0.18
 	torso.rotation.x = move_toward(torso.rotation.x,lean,dt*3)
 	head.rotation.x = move_toward(head.rotation.x,(pitch if focus else 0.0)-torso.rotation.x,dt*5)
 	var speed := velocity.length()
-	stride = move_toward(stride, minf(1,speed/4),dt*7)
+	stride = move_toward(stride, 0.0 if air else minf(1,speed/4),dt*7)
 	stance = move_toward(stance,float(planted),dt*6)
 	phase = fmod(phase + dt * minf(17.0, 5.0+speed*1.35),TAU)
 	var local := velocity.normalized().rotated(Vector3.UP,-rotation.y)
 	position.y = -0.062*stance - 0.085*stride*absf(sin(phase))
-	torso.rotation.z = -local.x*0.27 if burst else sin(phase)*stride*0.035
+	position.y -= 0.423*crouch + 0.16*landing*(1.0-crouch)
+	torso.rotation.z = -local.x*0.22 if air else sin(phase)*stride*0.035
 	for i in 2:
 		var sign_side := 2*i-1
 		var step := sin(phase)*sign_side*stride
@@ -78,6 +82,12 @@ func pose(dt: float, velocity: Vector3, goal: float, gaze: float, pitch: float, 
 		legs[i].rotation.x = bend + asin(clampf(-reach.z/reach.length(),-1,1))
 		legs[i].rotation.z = atan2(reach.x,-reach.y)
 		knees[i].rotation.x = -2*bend
+		if air:
+			legs[i].rotation.x = 0.56 + sign_side*0.43 + clampf(rise*0.025,-0.23,0.23)
+			legs[i].rotation.z = sign_side*0.14
+			knees[i].rotation.x = -0.91
 		boots[i].basis = knees[i].basis.inverse()*legs[i].basis.inverse()
 		arms[i].rotation.z = sign_side*(0.12+stance*0.13)
-		arms[i].rotation.x = -0.22 + stance*0.48 + (0.7 if focus else 0.0) - step*0.55
+		arms[i].rotation.x = -0.22 + stance*0.48 + (0.7 if focus else 0.0) - step*(0.95 if sprint else 0.55)
+		if air:
+			arms[i].rotation.z = sign_side*0.92

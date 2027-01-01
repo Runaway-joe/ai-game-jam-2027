@@ -27,16 +27,17 @@ func run() -> void:
 		motor.update(DT,Vector2(1,-1),PI/2,false,false,false)
 	check(is_equal_approx(motor.travel.length(),5.0),"normalized diagonal")
 	check(motor.travel.normalized().is_equal_approx(Vector3(-1,0,-1).normalized()),"camera-relative heading")
+	motor = Motion.new()
 	motor.update(DT,Vector2.RIGHT,0,true,true,true)
-	check(motor.burst_left>0,"initial dodge")
-	for i in 80:
-		motor.update(DT,Vector2.RIGHT,0,true,true,true)
-		if i>=15 and motor.burst_left>0:
-			check(false,"unexpected repeated dodge")
-	motor.update(DT,Vector2.RIGHT,0,true,true,false)
-	motor.update(DT,Vector2.RIGHT,0,true,true,true)
-	check(motor.burst_left>0,"re-arm on release")
-
+	check(motor.travel.length()<1,"quick steps begin without a burst")
+	for direction in [Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN,Vector2.UP]:
+		var normal := Motion.new()
+		var strong := Motion.new()
+		check(normal.takeoff(direction,0,true,false)<strong.takeoff(direction,0,true,true),"increased lift")
+		check(normal.travel.length()<strong.travel.length(),"increased displacement")
+		for i in 60:
+			strong.steer(DT,-direction,0)
+		check(strong.travel.distance_to(strong.launch)<=1.46,"limited reversal")
 	var court = load("res://court.tscn").instantiate()
 	root.add_child(court)
 	var player = court.get_node("Player")
@@ -75,6 +76,55 @@ func run() -> void:
 		player.advance(DT,Vector2.RIGHT,false,false,true)
 	check(absf(player.position.x-15.34)<0.05,"court boundary")
 	player.reset_pose()
+	for x in [5,-5]:
+		player.position = Vector3(x,0,-0.95)
+		for i in 20:
+			player.advance(DT,Vector2.ZERO,false,true,false)
+		check(player.crouching == (x>0),"low versus tall cover")
+		check((player.collider.shape.height<1.35) == (x>0),"cover collision height")
+	player.reset_pose()
+	var wheel := InputEventMouseButton.new()
+	wheel.pressed = true
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	player._unhandled_input(wheel)
+	player.advance(DT,Vector2.ZERO,false,false,false)
+	check(player.zoom<4.15,"wheel zoom in")
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	player._unhandled_input(wheel)
+	player.advance(DT,Vector2.ZERO,false,false,false)
+	check(is_equal_approx(player.zoom,4.15),"wheel zoom out")
+	player.jump_request = {"axes":Vector2.ZERO,"focus":false,"shift":false,"yaw":0}
+	player.advance(DT,Vector2.ZERO,false,true,false)
+	check(not player.airborne,"Alt blocks Space")
+	player.jump_request = {"axes":Vector2.ZERO,"focus":false,"shift":false,"yaw":0}
+	player.advance(DT,Vector2.ZERO,false,false,false)
+	check(is_equal_approx(player.velocity.y,Motion.JUMP_SPEED),"regular takeoff")
+	for i in 12:
+		player.advance(DT,Vector2.RIGHT,false,false,true)
+	check(player.velocity.y<Motion.JUMP_SPEED-4 and not player.motion.boosted,"late Shift cannot boost")
+	check(player.position.x>0 and player.position.x<0.35,"late movement is correction only")
+	for gap in [0,6]:
+		player.reset_pose()
+		player.position = Vector3(-11,0,13)
+		for i in 128:
+			player.advance(DT,Vector2.UP,false,true,true)
+		check(is_equal_approx(player.motion.travel.length(),12),"full charge")
+		for i in gap:
+			player.advance(DT,Vector2.UP,false,false,true)
+		player.jump_request = {"axes":Vector2.UP,"focus":false,"shift":true,"yaw":0}
+		var start_z: float = player.position.z
+		player.advance(DT,Vector2.UP,false,false,true)
+		check(is_equal_approx(player.motion.travel.length(),12) and player.airborne,"transfer after %d ticks"%gap)
+		for i in 70:
+			player.advance(DT,Vector2.ZERO,false,false,false)
+			if not player.airborne:
+				break
+		print("Gap ",gap," ticks, travel ",start_z-player.position.z)
+		check(player.landing>0 and start_z-player.position.z>10,"charge jump and compression")
+		var before: float = player.motion.travel.length()
+		player.advance(DT,Vector2.ZERO,false,false,false)
+		check(player.motion.travel.length()<before and player.motion.travel.length()>10,"gradual braking")
+	player.reset_pose()
 	player.set_physics_process(true)
 	for index in 8:
 		for k in [KEY_W,KEY_ALT,KEY_SHIFT]:
@@ -91,5 +141,28 @@ func run() -> void:
 		await physics_frame
 		await physics_frame
 		check(player.motion.mode == index and player.position.z<6,"input routing "+Motion.NAMES[index])
+	var space := InputEventKey.new()
+	space.keycode = KEY_SPACE
+	space.physical_keycode = KEY_SPACE
+	space.pressed = true
+	Input.parse_input_event(space.duplicate())
+	Input.flush_buffered_events()
+	await physics_frame
+	await physics_frame
+	check(not player.airborne,"physical Alt and Space excluded")
+	space.pressed = false
+	Input.parse_input_event(space.duplicate())
+	var alt := InputEventKey.new()
+	alt.physical_keycode = KEY_ALT
+	alt.keycode = KEY_ALT
+	alt.pressed = false
+	Input.parse_input_event(alt)
+	Input.flush_buffered_events()
+	space.pressed = true
+	Input.parse_input_event(space.duplicate())
+	Input.flush_buffered_events()
+	await physics_frame
+	await physics_frame
+	check(player.airborne and player.motion.boosted,"physical focused leap")
 	print(total," checks, ",failed," failures")
 	quit(int(failed>0))

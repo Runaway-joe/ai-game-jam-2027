@@ -8,22 +8,24 @@ Joe ([@Runaway-joe](https://github.com/Runaway-joe)) is the sole human developer
 
 Joe wants to see how far ChatGPT and Codex can take a task from an idea to a working result. Their intended roles include research, design discussion, programming, testing, troubleshooting and documentation. This journal records which tasks they actually complete, where Joe steps in and what happens when the tools get something wrong.
 
-## Play the movement prototype · v0.1
+## Play the movement prototype · v0.2
 
-Open [game/project.godot](game/project.godot) in Godot 4.8 Standard and press **F5**. The court, dummy and articulated body use engine primitives. No asset downloads are needed.
+Open [game/project.godot](game/project.godot) in Godot 4.8 Standard. Press **F5**. The standalone game starts fullscreen. Move with **WASD**, orbit with the mouse, and zoom with the wheel. **R** resets position and zoom. **Esc** releases the pointer. Click to resume.
 
-Move with **WASD** relative to the camera. Orbit with the mouse. Hold **RMB** to look at the point under the reticle. There is no automatic enemy lock. Hold **Alt** for deliberate footing and **Shift** to intensify movement.
-
-| Hold with WASD | Normal | With Shift |
+| Hold with WASD | Ground movement | Press Space |
 | --- | --- | --- |
-| Neither | Free movement | Sprint |
-| Alt | Deliberate steps | Charge, building speed and losing steering authority |
-| RMB | Focused movement with an over-the-shoulder retreat | Swift movement facing the focal point |
-| RMB + Alt | Engaged strafing and backpedaling | One directional burst, then quick engaged steps |
+| Neither | Free movement | Directional jump |
+| Shift | Sprint with forward lean | Longer, higher leap |
+| Alt | Deliberate steps, crouching near low cover | Blocked |
+| Alt + Shift | Accelerating charge | Release Alt to jump with momentum |
+| RMB | Look toward the reticle | Facing-preserving side hop, retreat or advance |
+| RMB + Shift | Swift movement facing the reticle | Extended side, back or forward leap |
+| RMB + Alt | Engaged strafing and backpedaling | Blocked |
+| RMB + Alt + Shift | Continuous quick footwork | Blocked |
 
-**R** resets the player. **Esc** releases the mouse and stops movement. Click to resume. The display shows the mode, held modifiers, speed in metres per second, a speed bar and burst recovery. Release and reapply a modifier after recovery to burst again.
+**Try the transfer.** Find a long clear lane along the edge. Build speed with Alt + Shift + W. Keep Shift and W held, release Alt and tap Space. Compare that with a normal sprint leap. Pressing Space first without movement gives a vertical jump. WASD after takeoff gives limited steering. Shift only affects takeoff. Landings absorb momentum without delaying input.
 
-**First comparison.** Start with the dummy centered and walk backward with S. Add RMB, then Alt. Watch the head, shoulders and hips. Reset, hold Alt + W, then add Shift and try to turn before reaching the boundary.
+**Try cover.** Start with the dummy centered. Approach the mint-striped wall on the right with Alt held. Walk along it and out into open space. Compare with the tall wall on the left. The crouch is automatic and does not attach the player to the wall.
 
 [Movement settings](game/motion.gd) · [Camera and player](game/player.gd) · [Body animation](game/body.gd) · [Automated checks](game/tests/movement.gd)
 
@@ -80,3 +82,15 @@ Joe asked for the README to track the entire experience, including the setup dif
 **Verification and setbacks.** A direct Git clone in the workspace failed certificate validation. Codex read the repository through the GitHub integration and built the new project separately. It ran Godot 4.8 Stable on Linux, inspected a software-rendered view and reduced the lighting to restore grid contrast. One orientation assertion compared angles a full turn apart. Later, simulated controls sometimes passed through the input buffer after the test had sampled them. Codex corrected the angle comparison and flushed simulated events before sampling. All 30 checks then passed on three consecutive runs, covering movement, input combinations, facing, collision and camera clearance. To repeat, run `godot --headless --script tests/movement.gd` from the game directory.
 
 **Still untested.** Joe's Windows playtest is pending. Do the focused retreat and engaged backpedal feel distinct? Does charging leave enough room to steer? Can a player trigger a single evade reliably? Automated checks cannot answer those questions.
+
+### January 1, 2027 · First PC playtest and v0.2
+
+**Joe's v0.1 playtest.** Joe ran behind the wall, moved cautiously along it, strafed out and approached the dummy from behind. The movement felt natural and varied. Animation still needed work. That experience prompted the low-cover experiment. Joe also requested fullscreen by default, wheel zoom and more forward lean during sprints.
+
+**Design correction.** The first version gave the grounded three-modifier combination an automatic burst. Joe clarified that Alt sustains movement and Space initiates a burst. He approved intensity at launch, momentum transfer from charging and immediate control on landing. He emphasized the transition from charge to jump.
+
+**Implementation.** Codex added continuous quick steps, directional jumps, focused evasive leaps, steering limits, knee compression, a stronger sprint pose, zoom and fullscreen. Waist and head height probes distinguish low from tall cover. A low barrier was added to the right of the dummy. The new poses are procedural placeholders. Rolls and flips remain future animation work.
+
+**Timing experiment.** Codex chose a 0.14-second window for moving the thumb from Alt to Space. The player carries actual velocity through that transition, and wall contact cancels stored carry. On a flat clear lane, a full charge reached 12 m/s. An intensified jump covered about 10.8 m both immediately and after a 0.10-second gap. These are tuning values for Joe to evaluate.
+
+**Testing.** An initial test compared floating-point jump speed for exact equality and another reused an input event. Codex switched to an approximate comparison and separate events. All 61 checks then passed in three consecutive Godot 4.8 Linux runs. Codex inspected a software-rendered court view. Windows fullscreen, keyboard timing and movement feel still need human evaluation. To repeat the checks, run `godot --headless --script tests/movement.gd` from the game directory.

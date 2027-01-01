@@ -42,7 +42,7 @@ func _ready() -> void:
 		var angle := i*2.4
 		var radius := 37.0+(i%7)*3
 		var height := 4.0+(i*7%17)
-		G.drum(self,Vector3(sin(angle)*radius,-4,cos(angle)*radius),9,2+i%4,height*1.5,["bb8870","d9a786","ca9376"][i%3],7)
+		G.drum(self,Vector3(sin(angle)*radius,-4,cos(angle)*radius),9,2+i%4,height*1.5,["bb8870","d9a786","ca9376"][i%3],7).create_convex_collision()
 	G.box(self,Vector3(-5,1.7,-2),Vector3(6,3.4,0.8),"304755",true)
 	for x in range(-8,-1):
 		G.box(self,Vector3(x,1.7,-2),Vector3(0.045,3.38,0.83),"708287")
@@ -53,6 +53,7 @@ func _ready() -> void:
 	G.box(self, Vector3(5,0.675,-2), Vector3(6,1.35,0.8), "395867", true)
 	G.box(self, Vector3(5,1.29,-2), Vector3(6.01,0.10,0.82), "57d1b4")
 	dummy()
+	traversal_course()
 	var hud := Hud.new()
 	add_child(hud)
 	hud.player = $Player
@@ -78,3 +79,17 @@ func dummy() -> void:
 		G.drum(target,Vector3(side*0.4,1.32,0),0.085,0.116,0.41,"f39b33")
 	for i in 3:
 		G.drum(target,Vector3(0,1.285,0.302+0.022*i),0.21-i*0.071,0.21-i*0.071,0.045,["ffebc2","b73322","ffebc2"][i],24).rotation.x = PI/2
+
+func obstacle(at: Vector3, length: float, height: float, depth: float) -> void:
+	G.box(self,at+Vector3.UP*height*0.5,Vector3(length,height,depth),"364e60",true)
+	G.box(self,at+Vector3.UP*(height-0.12),Vector3(length+0.02,0.14,depth+0.02),"eb9960")
+	for y in range(1,int(height)):
+		G.box(self,at+Vector3.UP*y,Vector3(length+0.01,0.018,depth+0.01),"688595")
+
+func traversal_course() -> void:
+	# Leave the outer charge lanes and original wall-to-wall route intact.
+	obstacle(Vector3(-5,0,-10),1,5.6,7)
+	obstacle(Vector3(-1,0,-10),1,5.6,7)
+	obstacle(Vector3(3,0,-12),7,4.1,1)
+	for i in 3:
+		obstacle(Vector3(3+i*3.5,0,11),2.8,1.3+i*1.25,2.5)

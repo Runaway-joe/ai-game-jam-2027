@@ -91,3 +91,19 @@ func pose(dt: float, velocity: Vector3, goal: float, gaze: float, pitch: float, 
 		arms[i].rotation.x = -0.22 + stance*0.48 + (0.7 if focus else 0.0) - step*(0.95 if sprint else 0.55)
 		if air:
 			arms[i].rotation.z = sign_side*0.92
+
+func hold_edge(height: float) -> void:
+	rotation.y = get_parent().facing
+	torso.rotation.x = 0
+	torso.rotation.y = 0
+	position.y = 0
+	for i in 2:
+		arms[i].rotation = Vector3(PI/2+atan2(height-1.425,0.45)-0.28,0,0)
+		legs[i].rotation.x = 0.84
+		knees[i].rotation.x = -1.25
+		boots[i].basis = knees[i].basis.inverse()*legs[i].basis.inverse()
+
+func kick(weight: float) -> void:
+	legs[0].rotation.x += weight*0.68
+	knees[0].rotation.x *= 1.0-weight
+	arms[1].rotation.z += weight*0.42

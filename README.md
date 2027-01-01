@@ -8,7 +8,7 @@ Joe ([@Runaway-joe](https://github.com/Runaway-joe)) is the sole human developer
 
 Joe wants to see how far ChatGPT and Codex can take a task from an idea to a working result. Their intended roles include research, design discussion, programming, testing, troubleshooting and documentation. This journal records which tasks they actually complete, where Joe steps in and what happens when the tools get something wrong.
 
-## Play the movement prototype · v0.2
+## Play the movement prototype · v0.3
 
 Open [game/project.godot](game/project.godot) in Godot 4.8 Standard. Press **F5**. The standalone game starts fullscreen. Move with **WASD**, orbit with the mouse, and zoom with the wheel. **R** resets position and zoom. **Esc** releases the pointer. Click to resume.
 
@@ -23,11 +23,18 @@ Open [game/project.godot](game/project.godot) in Godot 4.8 Standard. Press **F5*
 | RMB + Alt | Engaged strafing and backpedaling | Blocked |
 | RMB + Alt + Shift | Continuous quick footwork | Blocked |
 
+### Focus and traversal
+
+- **Hold RMB** to mark the point under the reticle. A/D orbit that point and W/S move toward or away from it. Move the mouse to retarget. A slashed gray diamond means the point is hidden. Empty sky uses a point 30 m along the view ray. Release RMB for free orbit.
+- **Tap Space again near a wall** while airborne. Aim toward the wall for height, away for distance, or along it for a lateral kick. Shift intensifies the push. Separate from the wall before using it again, or kick off the opposite wall. Watch for WALL on the display.
+- **Hold Ctrl in the air** when an edge is within reach. Let go of movement to hang. Move toward the wall while gripping to climb. Release Ctrl to drop, press Space to push off, or switch directly from Ctrl to Shift + Space for a stronger push.
+- **Find the course.** The original walls flank the dummy. Beyond them are two tall parallel walls and a corner. Turn around from spawn for the stepped platforms.
+
 **Try the transfer.** Find a long clear lane along the edge. Build speed with Alt + Shift + W. Keep Shift and W held, release Alt and tap Space. Compare that with a normal sprint leap. Pressing Space first without movement gives a vertical jump. WASD after takeoff gives limited steering. Shift only affects takeoff. Landings absorb momentum without delaying input.
 
 **Try cover.** Start with the dummy centered. Approach the mint-striped wall on the right with Alt held. Walk along it and out into open space. Compare with the tall wall on the left. The crouch is automatic and does not attach the player to the wall.
 
-[Movement settings](game/motion.gd) · [Camera and player](game/player.gd) · [Body animation](game/body.gd) · [Automated checks](game/tests/movement.gd)
+[Movement settings](game/motion.gd) · [Camera and player](game/player.gd) · [Body animation](game/body.gd) · [Movement checks](game/tests/movement.gd) · [Traversal checks](game/tests/traversal.gd)
 
 ## How to read this experiment
 
@@ -94,3 +101,15 @@ Joe asked for the README to track the entire experience, including the setup dif
 **Timing experiment.** Codex chose a 0.14-second window for moving the thumb from Alt to Space. The player carries actual velocity through that transition, and wall contact cancels stored carry. On a flat clear lane, a full charge reached 12 m/s. An intensified jump covered about 10.8 m both immediately and after a 0.10-second gap. These are tuning values for Joe to evaluate.
 
 **Testing.** An initial test compared floating-point jump speed for exact equality and another reused an input event. Codex switched to an approximate comparison and separate events. All 61 checks then passed in three consecutive Godot 4.8 Linux runs. Codex inspected a software-rendered court view. Windows fullscreen, keyboard timing and movement feel still need human evaluation. To repeat the checks, run `godot --headless --script tests/movement.gd` from the game directory.
+
+### January 1, 2027 · v0.2 playtest and v0.3 surface movement
+
+**Joe's discovery.** The first thing Joe tried was jumping onto the low cover, then using Shift to jump across to the top of the tall wall. The low wall was originally there for crouch testing. Joe reported that sneaking, lateral jumps and especially the intensified backward leap felt good. That route is now part of the automated tests.
+
+**Joe's direction.** Nearby surfaces should give an airborne player another jump. Ctrl establishes a grip and movement toward the wall pulls the character up. Because Joe uses the same finger for Ctrl and Shift, switching between them needs a brief allowance. He also proposed pinning attention to a point so that strafing circles it without mouse correction.
+
+**Codex implementation.** The prototype probes for walls and reachable top edges, checks clearance, carries along-wall motion into a kick and allows 140 ms to switch from grip to a boosted launch. A new camera mode keeps a world point fixed until mouse movement or release. The diamond marks the selected location without snapping to enemies. Animations use approximate procedural limb poses.
+
+**Testing and corrections.** Codex fixed a GDScript type inference error and moved platforms that interrupted an existing sprint test. An early grip test began too far away to reach the ledge at the apex. Another expected an outward launch to have the same lift as an upward one. The revised checks test a reachable starting distance and both horizontal and vertical push-off velocity. The 61 movement and 24 traversal checks passed twice in Godot 4.8 on Linux. Codex inspected rendered views of the marker and hanging pose. PC testing of timing, camera comfort and close corners remains open.
+
+Run both suites from the game directory with `godot --headless --script tests/movement.gd` and `godot --headless --script tests/traversal.gd`.

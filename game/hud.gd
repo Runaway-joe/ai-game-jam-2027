@@ -24,7 +24,7 @@ func _draw() -> void:
 	var origin := (size*0.065).round()
 	draw_rect(Rect2(origin,Vector2(324,120)),INK)
 	draw_rect(Rect2(origin,Vector2(4,120)),MINT)
-	label(origin+Vector2(19,24),"FOOTWORK    /    02",14,MINT)
+	label(origin+Vector2(19,24),"FOOTWORK    /    03",14,MINT)
 	label(origin+Vector2(18,57),m.flight_name if player.airborne else m.NAMES[m.mode],26)
 	label(origin+Vector2(203,55),"%4.1f m/s" % speed,19,GOLD)
 	for i in 3:
@@ -32,12 +32,22 @@ func _draw() -> void:
 		var on: bool = (m.mode & (1<<i)) != 0
 		draw_rect(Rect2(corner,Vector2(64,24)),MINT if on else Color("354c5c"))
 		label(corner+Vector2(10,17),["ALT","RMB","SHIFT"][i],14,INK if on else WHITE)
-	label(origin+Vector2(242,89),"AIR" if player.airborne else ("LOW" if player.crouching else "LAND" if player.landing>0 else "FLOOR"),13,GOLD)
+	label(origin+Vector2(242,89),"GRIP" if player.traversal.hanging else "WALL" if player.traversal.available else "AIR" if player.airborne else ("LOW" if player.crouching else "LAND" if player.landing>0 else "FLOOR"),13,GOLD)
 	draw_rect(Rect2(origin+Vector2(19,106),Vector2(285,5)),Color("415764"))
 	draw_rect(Rect2(origin+Vector2(19,106),Vector2(285*speed/m.CHARGE_MAX,5)),GOLD)
 	var center := size/2
-	draw_circle(center,5,INK)
-	draw_circle(center,3,GOLD if m.mode & 2 else WHITE)
+	if player.locked:
+		var point: Vector2 = player.camera.unproject_position(player.focus_point)
+		var diamond := PackedVector2Array()
+		for i in 5:
+			diamond.append(point+Vector2.UP.rotated(i*PI/2)*12)
+		draw_polyline(diamond,INK,5,true)
+		draw_polyline(diamond,Color("a1acb6") if player.obstructed else GOLD,2.5,true)
+		if player.obstructed:
+			draw_line(point-Vector2(11,-11),point+Vector2(11,-11),WHITE,2,true)
+	else:
+		draw_circle(center,5,INK)
+		draw_circle(center,3,WHITE)
 	var bottom := Vector2(origin.x,size.y-origin.y-36)
-	draw_rect(Rect2(bottom,Vector2(910,36)),INK)
-	label(bottom+Vector2(14,24),"WASD  Move     RMB  Focus     Alt  Plant     Shift  Intensify     Space  Jump     Wheel  Zoom     R  Reset     Esc  Release mouse" if player.active else "Mouse released     /     Click inside the game to resume",15)
+	draw_rect(Rect2(bottom,Vector2(1030,36)),INK)
+	label(bottom+Vector2(14,24),"WASD  Move     RMB  Focus     Alt  Plant     Shift  Intensify     Space  Jump / Kick     Ctrl  Grip     Wheel  Zoom     R  Reset     Esc  Release mouse" if player.active else "Mouse released     /     Click inside the game to resume",15)

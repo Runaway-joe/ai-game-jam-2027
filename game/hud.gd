@@ -24,7 +24,7 @@ func _draw() -> void:
 	var origin := (size*0.065).round()
 	draw_rect(Rect2(origin,Vector2(324,120)),INK)
 	draw_rect(Rect2(origin,Vector2(4,120)),MINT)
-	label(origin+Vector2(19,24),"FOOTWORK    /    04",14,MINT)
+	label(origin+Vector2(19,24),"FALLING GARDEN    /    05" if player.combat and player.combat.garden else "FOOTWORK    /    04",14,MINT)
 	label(origin+Vector2(18,57),m.flight_name if player.airborne else m.NAMES[m.mode],26)
 	label(origin+Vector2(203,55),"%4.1f m/s" % speed,19,GOLD)
 	for i in 3:
@@ -62,7 +62,28 @@ func _draw() -> void:
 			var at: Vector3 = c.selected.global_position+Vector3.UP*2.22
 			if not player.camera.is_position_behind(at):
 				draw_arc(player.camera.unproject_position(at),8,0,TAU,20,GOLD,3,true)
+	var hint := "Alt + LMB   Form / release     Ctrl + LMB   Pull / shield     Add Alt   Pin     Air + Shift + LMB   Dart"
+	if c and c.garden:
+		var garden = c.garden
+		var w = garden.wind
+		var box := Vector2(size.x-origin.x-270,origin.y)
+		draw_rect(Rect2(box,Vector2(270,52)),INK)
+		draw_rect(Rect2(box,Vector2(4,52)),GOLD)
+		label(box+Vector2(18,33),"GOLD   %03d" % garden.gold,18,GOLD)
+		label(box+Vector2(160,33),"LIVES   %d" % garden.lives,18,MINT)
+		hint = "LMB   Strike     Shift + LMB   Heavy     Alt + LMB   Dig / fire     Ctrl + LMB   Pull / shield     Air + Shift + LMB   Dart"
+		if w.mode==w.HELD:
+			hint = "LMB   Cut     Hold Shift + Space   Second drive     Hold Space   Glide     Air + Alt + LMB   Throw"
+		elif w.mode!=w.LOST:
+			hint = "Ctrl + LMB   Recall blade     RMB   Focus     LMB   Strike"
+			if not player.camera.is_position_behind(w.position):
+				var spot: Vector2 = player.camera.unproject_position(w.position)
+				draw_arc(spot,16,0,TAU,32,INK,4,true)
+				draw_arc(spot,16,0,TAU,32,MINT,2,true)
+		if garden.timer>0:
+			draw_rect(Rect2(box+Vector2(0,55),Vector2(270,38)),INK)
+			label(box+Vector2(15,80),garden.notice,16,GOLD)
 	var bottom := Vector2(origin.x,size.y-origin.y-36)
 	draw_rect(Rect2(bottom-Vector2(0,29),Vector2(1030,65)),INK)
-	label(bottom+Vector2(14,-7),"Alt + LMB   Form / release     Ctrl + LMB   Pull / shield     Add Alt   Pin     Air + Shift + LMB   Dart",15,MINT)
+	label(bottom+Vector2(14,-7),hint,15,MINT)
 	label(bottom+Vector2(14,24),"WASD  Move     RMB  Focus     Alt  Plant     Shift  Intensify     Space  Jump / Kick     Ctrl  Grip     Wheel  Zoom     R  Reset     Esc  Release mouse" if player.active else "Mouse released     /     Click inside the game to resume",15)

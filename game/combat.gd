@@ -7,6 +7,9 @@ const RANGE := 26.0
 enum { READY, FORM, GATHER, PULL, PIN, GUARD, SPENT }
 const LABELS := ["Ready","Raise spike","Gather","Retrieve","Ground","Shield","Release LMB"]
 var state := READY
+var garden
+var source_step
+var source_soil := false
 var p
 var targets := []
 var stones := []
@@ -32,6 +35,8 @@ func setup(player, fighters: Array) -> void:
 	build_blocks()
 
 func build_blocks() -> void:
+	if garden:
+		return
 	for x in [8.8,10.0,11.2]:
 		var block := G.box(self,Vector3(x,1.1,-5),Vector3(1.16,2.2,0.9),"a15132",true)
 		for y in [-0.65,0.0,0.65]:
@@ -42,7 +47,7 @@ func build_blocks() -> void:
 func reset() -> void:
 	for d in targets:
 		d.restore()
-	for list in [steps,stones,blocks,shots]:
+	for list in ([stones,blocks,shots] if garden else [steps,stones,blocks,shots]):
 		for item in list:
 			remove_child(item)
 			item.queue_free()
@@ -137,15 +142,55 @@ func begin_pull() -> void:
 		return
 	var at := chest()+(aim_point-chest()).limit_length(RANGE)
 	var floor_hit := trace(at+Vector3.UP*0.25,at+Vector3.DOWN*30)
-	if floor_hit.is_empty() or not trace(chest(),at).is_empty():
+	var obstruction := trace(chest(),at)
+	if floor_hit.is_empty() or (obstruction and obstruction.position.distance_to(at)>0.03):
 		state = SPENT
 		return
 	gather_at = floor_hit.position
+	if garden:
+		set_source(floor_hit)
 	charge = 0
 	hand = new_stone(gather_at,0.1)
 	state = GATHER
 
+func set_source(hit: Dictionary) -> void:
+	source_step = null
+	source_soil = false
+	if hit:
+		gather_at = hit.position
+		source_soil = hit.collider.is_in_group("soil")
+		if hit.collider.get_parent() in steps:
+			source_step = hit.collider.get_parent()
+
+func mass_at_source(request: float, consume: bool) -> float:
+	if not garden:
+		return request
+	if source_soil:
+		return garden.soil.draw_mass(gather_at,request,consume)
+	if is_instance_valid(source_step):
+		var stock: float = source_step.get_meta("mass")
+		var taken := minf(request,stock)
+		if consume:
+			if taken>=stock-0.00001:
+				steps.erase(source_step)
+				source_step.get_child(0).collision_layer = 0
+				source_step.queue_free()
+				source_step = null
+			else:
+				source_step.set_meta("mass",stock-taken)
+				source_step.scale *= pow(1-taken/stock,1.0/3)
+		return taken
+	return 0
+
 func finish() -> void:
+	if garden:
+		garden.wind.release_pull()
+	if hand and state==FORM and garden:
+		hand.resize(mass_at_source(0.12+0.88*charge,true))
+		if hand.mass<=0:
+			discard(hand)
+			hand = null
+			garden.notify("No loose earth",110)
 	if hand:
 		if state == FORM:
 			p.model.throw_time = 0.27
@@ -156,6 +201,8 @@ func finish() -> void:
 			if hand.carrier:
 				hand.carrier.release(hand.speed*0.65,state==PIN)
 				hand.carrier = null
+			if garden and state in [PIN,GUARD]:
+				garden.soil.return_mass(p.global_position if state==GUARD else hand.global_position,hand.mass)
 			if state == PULL:
 				hand.age = 0
 			else:
@@ -167,6 +214,8 @@ func finish() -> void:
 func command(dt: float, down: bool, alt: bool, ctrl: bool, shift: bool) -> void:
 	var pressed := down and not previous
 	previous = down
+	if garden and not ctrl:
+		garden.wind.release_pull()
 	if not down:
 		finish()
 		return
@@ -176,8 +225,16 @@ func command(dt: float, down: bool, alt: bool, ctrl: bool, shift: bool) -> void:
 		return
 	if pressed and not p.traversal.hanging:
 		if ctrl:
-			begin_pull()
+			if garden and garden.wind.recall():
+				state = SPENT
+			else:
+				begin_pull()
+		elif alt and p.airborne and garden and garden.wind.mode==garden.wind.HELD:
+			garden.wind.toss()
+			state = SPENT
 		elif alt and not p.airborne:
+			if garden:
+				set_source(trace(p.global_position+Vector3.UP*0.2,p.global_position+Vector3.DOWN*0.65))
 			state = FORM
 			hand = new_stone(p.global_position,0.12)
 		elif shift and p.airborne and not dash_used:
@@ -185,9 +242,11 @@ func command(dt: float, down: bool, alt: bool, ctrl: bool, shift: bool) -> void:
 			dash_time = minf(0.46,chest().distance_to(aim_point)/21+0.05)
 			dash_used = true
 			p.motion.flight_name = "Dart"
+		elif garden and not p.airborne:
+			garden.wind.strike(shift)
 	if state == FORM:
 		charge = minf(1,charge+dt/2)
-		hand.resize(0.12+0.88*charge)
+		hand.resize(mass_at_source(0.12+0.88*charge,false))
 		var forward := chest().direction_to(aim_point)
 		# Keep the forming spike visible beside the shoulder and on our side of walls.
 		var side: Vector3 = p.camera.global_basis.x
@@ -199,9 +258,15 @@ func command(dt: float, down: bool, alt: bool, ctrl: bool, shift: bool) -> void:
 		hand.aim(aim_point-hand.global_position)
 	elif state == GATHER:
 		charge = minf(1,charge+dt)
-		hand.resize(0.12+0.88*charge)
+		hand.resize(mass_at_source(0.12+0.88*charge,false))
 		hand.global_position = gather_at+Vector3.UP*charge
 		if charge>=0.99999:
+			hand.resize(mass_at_source(1,true))
+			if hand.mass<=0:
+				finish()
+				state = SPENT
+				garden.notify("No loose earth",110)
+				return
 			state = PULL
 	if state == PULL:
 		retrieve(dt,alt)
@@ -252,6 +317,7 @@ func embed(at: Vector3, normal: Vector3, amount: float) -> void:
 	var size := Vector3(depth,0.22+amount*0.14,depth)
 	var ledge := G.box(self,at+normal*(0.43*depth if absf(normal.y)<0.6 else 0.1),size,"a56b47",true)
 	G.box(ledge,Vector3.UP*size.y*0.48,Vector3(depth+0.01,0.04,depth+0.01),"ffcc64")
+	ledge.set_meta("mass",amount)
 	steps.append(ledge)
 
 func fracture(body) -> void:
@@ -311,6 +377,9 @@ func tick_shots(dt: float) -> void:
 				state = SPENT
 		elif shot.get_meta("life")>0 and shot.position.distance_to(chest())>0.4:
 			continue
+		elif garden and shot.position.distance_to(chest())<=0.4 and garden.wind.mode==garden.wind.HELD:
+			garden.wind.shatter()
+			garden.notify("Blade shattered",135)
 		shots.erase(shot)
 		shot.queue_free()
 
@@ -326,6 +395,10 @@ func _physics_process(dt: float) -> void:
 	spring_lock = maxf(0,spring_lock-dt)
 	choose()
 	for d in targets:
+		if garden and not d.controlled and d.remaining<=0:
+			var top := trace(d.home.origin+Vector3.UP*0.1,d.home.origin+Vector3.DOWN*7)
+			if top:
+				d.global_position = top.position
 		d.tick(dt)
 	for rock in stones.duplicate():
 		if rock!=hand:

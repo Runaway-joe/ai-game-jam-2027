@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 config/name="Footwork • Movement Lab"
-run/main_scene="res://court.tscn"
+run/main_scene="res://garden.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
 [display]

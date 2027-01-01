@@ -8,11 +8,23 @@ Joe ([@Runaway-joe](https://github.com/Runaway-joe)) is the sole human developer
 
 Joe wants to see how far ChatGPT and Codex can take a task from an idea to a working result. Their intended roles include research, design discussion, programming, testing, troubleshooting and documentation. This journal records which tasks they actually complete, where Joe steps in and what happens when the tools get something wrong.
 
-## Play the movement prototype · v0.4
+## Play Falling Garden · v0.5
 
-Open [game/project.godot](game/project.godot) in Godot 4.8 Standard. Press **F5**. The standalone game starts fullscreen. Move with **WASD**, orbit with the mouse, and zoom with the wheel. **R** resets position and zoom. **Esc** releases the pointer. Click to resume.
+Open [game/project.godot](game/project.godot) in Godot 4.8 Standard. Press **F5**. The standalone game starts fullscreen. Move with **WASD**, orbit with the mouse, and zoom with the wheel. **R** restarts the scene. **Esc** releases the pointer. Click to resume.
 
-### Stone combat · nonlethal training
+### Island playtest
+
+Walk close to the two chests on the raised platforms. The lower one pays 100 gold. The upper one launches a wind sword. Chase it or aim with RMB and hold Ctrl + left mouse to pull it in. A loose sword within 26 metres takes priority over earth. Once it falls away it stays lost until death or reset.
+
+- On foot, left click to step into a punch or sword cut. Add Shift for a heavy attack.
+- With the sword, hold Shift + Space through the apex for a second drive. Hold Space while descending to glide. Release Shift early to skip the drive. Wall kicks recharge it.
+- In the air, Alt + left mouse throws the blade through the dummy. Recall it even after it sticks. Use T to test a hit. An unblocked hit breaks the equipped blade.
+- Quick earth shots dig a narrow hole. Charge to spread excavation across more soil. Try harvesting an embedded step. Stone platforms and bedrock provide no dirt.
+- Falling costs a life. Gold, terrain and steps persist and the sword chest refills. The third fall or R resets everything.
+
+For the original lab with three dummies and unlimited dirt, open [court.tscn](game/court.tscn) and press F6.
+
+### Stone combat · lab controls and drills
 
 | Input | Result |
 | --- | --- |
@@ -159,3 +171,11 @@ Joe approved a procedural animation pass on the existing training character afte
 Codex added distance-driven steps, ground probes and two-link leg posing, torso counter-rotation, arm balance, braking, landing preparation and impact compression. Wall kicks, climbs and darts have distinct poses. The arms now respond to stone formation, release, gathering, pulling, pinning and shielding. These gestures follow the action without delaying input.
 
 Codex inspected twelve staged poses in Godot and adjusted shoulder rotation on throws and the timing of sprint compression. Five new checks cover sprint foot lift and support, controller position, landing strength, throwing and reset. Godot 4.8 on Linux passed all 132 checks twice (61 movement, 24 traversal, 47 combat and animation). The pose review used staged frames. Joe's Windows playtest will assess transitions, foot sliding and how the wall kick chain feels in motion.
+
+### January 1, 2027 — Falling Garden
+
+Joe's five-minute playtest showed him building a bridge back from a distant mesa by firing into his previous shots. He walked across and came back. He chose to keep that possibility and experiment with the cost of taking material from the player's footing. He also chose a wind sword as the first temporary upgrade and designed the sequence of tucked knees, underfoot propulsion and overhead glide.
+
+Codex built the floating island, chests, soil, melee, flying sword, procedural poses, sound effects, HUD and life cycle. The chase currently flies across the island on a set heading. The soil uses 1 m columns, 5 m deep. The final charge determines the footprint at release. Excavation cannot form tunnels. Material is finite, but accounting is approximate. Spent debris and shots that leave the world can disappear. The dummy remains passive, so T supplies the incoming test hit.
+
+A remote gathering test exposed a ray hitting its own destination. Codex corrected the obstruction check and ran Godot 4.8 on Linux. All 161 checks passed across movement (61), traversal (24), combat and animation (47), and garden (29). Run each from the game folder with `godot --headless --script tests/garden.gd`, substituting the other suite names as needed. The opening view was reviewed in a software render. Chase difficulty, airborne input timing and Windows performance still need Joe's playtest.

@@ -63,7 +63,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_ESCAPE: capture(false)
-			KEY_R: reset_pose()
+			KEY_R:
+				if combat and combat.garden:
+					combat.garden.restart()
+				else:
+					reset_pose()
 			KEY_SPACE:
 				if active and not event.alt_pressed and not Input.is_key_pressed(KEY_ALT):
 					jump_request = {"axes": movement_input(), "yaw": yaw,
@@ -120,9 +124,13 @@ func advance(dt: float, axes: Vector2, focus: bool, planted: bool, intense: bool
 		pitch = clampf(pitch-mouse_delta.y*SENSITIVITY,-1.13,0.72)
 		mouse_delta = Vector2.ZERO
 	if focus and (not locked or aim_changed):
+		if combat and combat.garden:
+			combat.garden.wind.focused = false
 		locked = false
 		update_camera(0)
 	locked = focus
+	if combat and combat.garden:
+		combat.garden.wind.focus(focus)
 	var radial := focus_point-global_position
 	radial.y = 0
 	var heading := Motion.heading(radial) if locked and radial.length()>0.12 else yaw
@@ -175,6 +183,13 @@ func advance(dt: float, axes: Vector2, focus: bool, planted: bool, intense: bool
 			var arc := side_speed*dt/distance
 			planar = (radial-inward.rotated(Vector3.UP,arc)*radius)/dt
 		velocity.y = -2
+	if combat and combat.garden:
+		var wind = combat.garden.wind
+		wind.flight(dt,active and Input.is_key_pressed(KEY_SPACE),intense)
+		if wind.glide:
+			planar = motion.travel.move_toward(wish*5,dt*13)
+		if not airborne and wind.lunge()!=Vector3.ZERO:
+			planar = wind.lunge()
 	var vertical := velocity.y
 	velocity = planar + Vector3.UP*vertical
 	var dart: bool = combat and combat.dash_time>0 and airborne

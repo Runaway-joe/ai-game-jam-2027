@@ -74,6 +74,9 @@ func grab(p, hit: Dictionary) -> bool:
 	return true
 
 func push_off(p, n: Vector3, request: Dictionary) -> void:
+	if p.combat:
+		p.combat.dash_time = 0
+		p.combat.dash_used = false
 	var stick: Vector2 = request.axes.limit_length()
 	var wish := Vector3(stick.x,0,stick.y).rotated(Vector3.UP,request.yaw)
 	var outward := wish.dot(n)

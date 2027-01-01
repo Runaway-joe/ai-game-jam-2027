@@ -19,7 +19,7 @@ Open [game/project.godot](game/project.godot) in Godot 4.8 Standard. Press **F5*
 | Alt + left mouse on the ground | Tap for a jab, or hold for up to 2 seconds. Release left mouse to fire. Full charge waits for you. |
 | Ctrl + left mouse | Recall an eligible stone immediately. Otherwise gather at the intended area for 1 second and pull automatically. Keep holding for a shield. |
 | Add Alt during a pull | Drive the stone and any passenger downward. Keep all three held to restrain. A pinned dummy stays restrained for half a second after release. |
-| Airborne Shift + left mouse | Dart toward the assisted target or focused point once per airtime. |
+| Airborne Shift + left mouse | Dart toward the assisted target or focused point once per jump. A successful wall kick or wall leap restores one dart. Click again while holding Shift to use it. |
 | T | Send a test shot toward yourself. A full shield breaks on the third hit. Release left mouse before gathering again. |
 | R | Reset the player, dummies, projectiles, embedded steps and breakable blocks. |
 
@@ -144,3 +144,10 @@ Run both suites from the game directory with `godot --headless --script tests/mo
 **Codex implementation.** The nonlethal court now has three moving practice targets, a breakable orange structure, spike projection, retrieval, grounding, shield wear, aerial darts and rebounds. Codex chose a 75% collection threshold, a four-second lifetime for free stones and a T-key test shot. The shield is tested against these incoming shots. There is no enemy AI or damage model yet. The dummy timer starts after control and any residual restraint end. A new hit restarts it.
 
 **Testing and corrections.** A reset left old blocks collidable until the end of the frame. Codex detached them immediately. In a rendered view the player's body hid the forming stone. Moving it beside the shoulder made quick jabs miss the original recall area in a simulated mouse test. Widening that corridor to 1.2 m restored recall while an off-axis stone remained ineligible in the test. Godot 4.8 on Linux passed 61 movement, 24 traversal and 36 combat checks twice. Run the new suite from the game folder with `godot --headless --script tests/combat.gd`. Windows playtesting remains pending.
+
+
+### January 1, 2027 — Chaining wall kicks and darts
+
+Joe used a dart to reach a wall, then kicked off and landed on the opposite wall. When he tried to follow the kick with a second dart, changing focus and trying assisted targeting produced no attack. Codex found that the first dart stayed spent throughout the wall kick. Joe chose to restore one dart on a successful wall kick or boosted wall leap. Touching a wall alone gives no refresh.
+
+Codex added tests that reproduced the failure for both kicks, then changed the wall push to end any remaining dart motion and restore one use. Godot 4.8 on Linux passed 61 movement, 24 traversal and 42 combat checks. The next Windows playtest is a wall kick into a dummy attack. The missing target indicator remains an open question.

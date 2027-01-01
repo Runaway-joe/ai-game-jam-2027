@@ -158,6 +158,25 @@ func run() -> void:
 		p.advance(DT,Vector2.ZERO,false,false,true)
 	check(c.blocks.size()==2 and c.stones.size()==2,"dart breaks stone into reusable pieces")
 	fresh()
+	for boost in [false,true]:
+		p.position = Vector3(-5,1,-0.4)
+		p.airborne = true
+		c.aim_point = Vector3(-5,2,-3)
+		c.command(DT,true,false,false,true)
+		release()
+		for i in 6:
+			p.advance(DT,Vector2.ZERO,false,false,false)
+		c.command(DT,true,false,false,true)
+		check(p.airborne and c.dash_used and c.dash_time<=0,"wall contact alone gives no dart")
+		release()
+		p.jump_request = {"axes":Vector2.ZERO,"yaw":0.0,"focus":false,"shift":boost}
+		p.advance(DT,Vector2.ZERO,false,false,boost)
+		check(p.velocity.y>0 and not c.dash_used,"wall push restores dart")
+		c.aim_point = Vector3(-5,3,6)
+		c.command(DT,true,false,false,true)
+		check(c.dash_time>0 and c.dash_velocity.z>0,"second dart travels away from wall")
+		release()
+		fresh()
 	p.set_physics_process(true)
 	c.set_physics_process(true)
 	for k in [KEY_ALT,KEY_CTRL]:

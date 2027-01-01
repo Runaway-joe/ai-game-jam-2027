@@ -1,0 +1,43 @@
+extends Control
+
+var player
+const WHITE := Color("f2f6ee")
+const GOLD := Color("ffc66c")
+const MINT := Color("65e4d1")
+const INK := Color("142937ee")
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func _process(_dt: float) -> void:
+	queue_redraw()
+
+func label(at: Vector2, message: String, px: int, color: Color = WHITE) -> void:
+	draw_string(ThemeDB.fallback_font,at,message,HORIZONTAL_ALIGNMENT_LEFT,-1,px,color)
+
+func _draw() -> void:
+	if not player:
+		return
+	var m = player.motion
+	var speed: float = m.travel.length()
+	var origin := (size*0.065).round()
+	draw_rect(Rect2(origin,Vector2(324,120)),INK)
+	draw_rect(Rect2(origin,Vector2(4,120)),MINT)
+	label(origin+Vector2(19,24),"FOOTWORK    /    01",14,MINT)
+	label(origin+Vector2(18,57),m.NAMES[m.mode],26)
+	label(origin+Vector2(203,55),"%4.1f m/s" % speed,19,GOLD)
+	for i in 3:
+		var corner := origin+Vector2(19+72*i,72)
+		var on: bool = (m.mode & (1<<i)) != 0
+		draw_rect(Rect2(corner,Vector2(64,24)),MINT if on else Color("354c5c"))
+		label(corner+Vector2(10,17),["ALT","RMB","SHIFT"][i],14,INK if on else WHITE)
+	label(origin+Vector2(242,89),"BURST" if m.burst_left>0 else ("WAIT" if m.cooldown>0 else "READY"),13,GOLD)
+	draw_rect(Rect2(origin+Vector2(19,106),Vector2(285,5)),Color("415764"))
+	draw_rect(Rect2(origin+Vector2(19,106),Vector2(285*speed/m.CHARGE_MAX,5)),GOLD)
+	var center := size/2
+	draw_circle(center,5,INK)
+	draw_circle(center,3,GOLD if m.mode & 2 else WHITE)
+	var bottom := Vector2(origin.x,size.y-origin.y-36)
+	draw_rect(Rect2(bottom,Vector2(714,36)),INK)
+	label(bottom+Vector2(14,24),"WASD  Move     RMB  Focus     Alt  Plant     Shift  Intensify     R  Reset     Esc  Release mouse" if player.active else "Mouse released     /     Click inside the game to resume",15)

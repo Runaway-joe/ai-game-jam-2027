@@ -9,6 +9,7 @@ var traversal := Traversal.new()
 var locked := false
 var obstructed := false
 var mouse_delta := Vector2.ZERO
+var combat
 var motion := Motion.new()
 var model := Body.new()
 var yaw := 0.0
@@ -72,6 +73,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		mouse_delta += event.screen_relative
 
 func reset_pose() -> void:
+	if combat:
+		combat.reset()
 	traversal = Traversal.new()
 	locked = false
 	mouse_delta = Vector2.ZERO
@@ -127,7 +130,9 @@ func advance(dt: float, axes: Vector2, focus: bool, planted: bool, intense: bool
 		jump_request.clear()
 	if not jump_request.is_empty() and focus:
 		jump_request.yaw = heading
-	var held := traversal.tick(self,dt,grip,wish,jump_request)
+	if combat and not traversal.hanging and not jump_request.is_empty() and combat.spring(jump_request):
+		jump_request.clear()
+	var held := traversal.tick(self,dt,grip and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT),wish,jump_request)
 	if held:
 		jump_request.clear()
 		motion.mode = int(focus)*2
@@ -171,7 +176,17 @@ func advance(dt: float, axes: Vector2, focus: bool, planted: bool, intense: bool
 		velocity.y = -2
 	var vertical := velocity.y
 	velocity = planar + Vector3.UP*vertical
+	var dart: bool = combat and combat.dash_time>0 and airborne
+	if dart:
+		combat.dash_time -= dt
+		velocity = combat.dash_velocity
 	move_and_slide()
+	if dart:
+		if get_slide_collision_count()>0:
+			combat.dash_contact(get_slide_collision(0).get_collider())
+		if combat.dash_time<=0:
+			velocity *= 0.23
+			motion.launch = Vector3(velocity.x,0,velocity.z)
 	planar = Vector3(velocity.x,0,velocity.z)
 	motion.travel = planar
 	if is_on_wall():

@@ -8,9 +8,30 @@ Joe ([@Runaway-joe](https://github.com/Runaway-joe)) is the sole human developer
 
 Joe wants to see how far ChatGPT and Codex can take a task from an idea to a working result. Their intended roles include research, design discussion, programming, testing, troubleshooting and documentation. This journal records which tasks they actually complete, where Joe steps in and what happens when the tools get something wrong.
 
-## Play the movement prototype · v0.3
+## Play the movement prototype · v0.4
 
 Open [game/project.godot](game/project.godot) in Godot 4.8 Standard. Press **F5**. The standalone game starts fullscreen. Move with **WASD**, orbit with the mouse, and zoom with the wheel. **R** resets position and zoom. **Esc** releases the pointer. Click to resume.
+
+### Stone combat · nonlethal training
+
+| Input | Result |
+| --- | --- |
+| Alt + left mouse on the ground | Tap for a jab, or hold for up to 2 seconds. Release left mouse to fire. Full charge waits for you. |
+| Ctrl + left mouse | Recall an eligible stone immediately. Otherwise gather at the intended area for 1 second and pull automatically. Keep holding for a shield. |
+| Add Alt during a pull | Drive the stone and any passenger downward. Keep all three held to restrain. A pinned dummy stays restrained for half a second after release. |
+| Airborne Shift + left mouse | Dart toward the assisted target or focused point once per airtime. |
+| T | Send a test shot toward yourself. A full shield breaks on the third hit. Release left mouse before gathering again. |
+| R | Reset the player, dummies, projectiles, embedded steps and breakable blocks. |
+
+**First trial.** Face the starting dummy. Hold Ctrl and left mouse for just over a second. When it moves, add Alt. Hold a moment, then release. The yellow ring indicates control or restraint. The dummy snaps home 1.5 seconds after that ends. Another impact restarts the countdown.
+
+**Second trial.** Fire a charged spike through the dummy. Quickly hold Ctrl and left mouse to bring it back before it embeds. A returning stone needs at least 75% mass to carry one dummy. Change position to change its return path. Releasing either control during retrieval drops the passenger. Reaching the player ends the carry and turns the stone into a shield.
+
+**Explore.** Without RMB a gold circle marks the inferred dummy. Hold RMB for precise surface aiming. Shoot a wall to make a step. Break the orange blocks on the right with a dart or spike and recall a loose piece. Press Space near the top of a dummy or just over a flying stone to rebound. Moving stones add momentum. Airborne stones expire after four seconds. Embedded steps persist until reset.
+
+[Combat logic](game/combat.gd) · [Dummy reset](game/dummy.gd) · [Combat checks](game/tests/combat.gd)
+
+### Movement
 
 | Hold with WASD | Ground movement | Press Space |
 | --- | --- | --- |
@@ -113,3 +134,13 @@ Joe asked for the README to track the entire experience, including the setup dif
 **Testing and corrections.** Codex fixed a GDScript type inference error and moved platforms that interrupted an existing sprint test. An early grip test began too far away to reach the ledge at the apex. Another expected an outward launch to have the same lift as an upward one. The revised checks test a reachable starting distance and both horizontal and vertical push-off velocity. The 61 movement and 24 traversal checks passed twice in Godot 4.8 on Linux. Codex inspected rendered views of the marker and hanging pose. PC testing of timing, camera comfort and close corners remains open.
 
 Run both suites from the game directory with `godot --headless --script tests/movement.gd` and `godot --headless --script tests/traversal.gd`.
+
+### January 1, 2027 · v0.3 playtest and first stone combat prototype
+
+**Joe's playtest.** Joe caught a ledge despite an awkward Shift-to-Ctrl transition. He cleared the parallel walls in three jumps, then in two jumps and a grab. Holding focus felt stable with a steady mouse. Moving the mouse during an orbit still felt unusual. Joe began looking for places to ambush from above before combat existed. He described two intentions in his own words, “I go there or he comes here.”
+
+**Joe's decisions.** Alt builds material and waits for release. Ctrl retrieves from the intended area, drawing on an existing projectile first. During retrieval Alt redirects the action downward. A shield can be exhausted, and holding the button after depletion should not create another one. Joe requested a quick automatic dummy reset so he could repeat experiments.
+
+**Codex implementation.** The nonlethal court now has three moving practice targets, a breakable orange structure, spike projection, retrieval, grounding, shield wear, aerial darts and rebounds. Codex chose a 75% collection threshold, a four-second lifetime for free stones and a T-key test shot. The shield is tested against these incoming shots. There is no enemy AI or damage model yet. The dummy timer starts after control and any residual restraint end. A new hit restarts it.
+
+**Testing and corrections.** A reset left old blocks collidable until the end of the frame. Codex detached them immediately. In a rendered view the player's body hid the forming stone. Moving it beside the shoulder made quick jabs miss the original recall area in a simulated mouse test. Widening that corridor to 1.2 m restored recall while an off-axis stone remained ineligible in the test. Godot 4.8 on Linux passed 61 movement, 24 traversal and 36 combat checks twice. Run the new suite from the game folder with `godot --headless --script tests/combat.gd`. Windows playtesting remains pending.

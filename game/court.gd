@@ -52,17 +52,21 @@ func _ready() -> void:
 	# Low cover on the right, with room to approach from either side.
 	G.box(self, Vector3(5,0.675,-2), Vector3(6,1.35,0.8), "395867", true)
 	G.box(self, Vector3(5,1.29,-2), Vector3(6.01,0.10,0.82), "57d1b4")
-	dummy()
+	var fighters := [dummy(Vector3(0.62,0,0)),dummy(Vector3(0.62,0,-4.7)),dummy(Vector3(10,0,1))]
+	var combat = preload("res://combat.gd").new()
+	add_child(combat)
+	combat.setup($Player,fighters)
 	traversal_course()
 	var hud := Hud.new()
 	add_child(hud)
 	hud.player = $Player
 
-func dummy() -> void:
-	var target := StaticBody3D.new()
+func dummy(at: Vector3):
+	var target = preload("res://dummy.gd").new()
 	target.name = "Dummy"
 	add_child(target)
-	target.position.x = 0.62
+	target.position = at
+	target.add_to_group("training_dummy")
 	var hit := CollisionShape3D.new()
 	var shape := CylinderShape3D.new()
 	shape.radius = 0.43
@@ -79,6 +83,9 @@ func dummy() -> void:
 		G.drum(target,Vector3(side*0.4,1.32,0),0.085,0.116,0.41,"f39b33")
 	for i in 3:
 		G.drum(target,Vector3(0,1.285,0.302+0.022*i),0.21-i*0.071,0.21-i*0.071,0.045,["ffebc2","b73322","ffebc2"][i],24).rotation.x = PI/2
+
+	target.setup()
+	return target
 
 func obstacle(at: Vector3, length: float, height: float, depth: float) -> void:
 	G.box(self,at+Vector3.UP*height*0.5,Vector3(length,height,depth),"364e60",true)

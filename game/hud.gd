@@ -24,7 +24,7 @@ func _draw() -> void:
 	var origin := (size*0.065).round()
 	draw_rect(Rect2(origin,Vector2(324,120)),INK)
 	draw_rect(Rect2(origin,Vector2(4,120)),MINT)
-	label(origin+Vector2(19,24),"FOOTWORK    /    03",14,MINT)
+	label(origin+Vector2(19,24),"FOOTWORK    /    04",14,MINT)
 	label(origin+Vector2(18,57),m.flight_name if player.airborne else m.NAMES[m.mode],26)
 	label(origin+Vector2(203,55),"%4.1f m/s" % speed,19,GOLD)
 	for i in 3:
@@ -48,6 +48,21 @@ func _draw() -> void:
 	else:
 		draw_circle(center,5,INK)
 		draw_circle(center,3,WHITE)
+	var c = player.combat
+	if c:
+		var status: String = c.LABELS[c.state]
+		if c.dash_time>0:
+			status = "Dart"
+		if c.hand:
+			status += "   %d%%" % roundi(c.hand.mass*100)
+		draw_rect(Rect2(origin+Vector2(0,124),Vector2(324,38)),INK)
+		label(origin+Vector2(18,149),status,17,GOLD)
+		label(origin+Vector2(220,149),"T  Test hit",14,MINT)
+		if not player.locked and c.selected:
+			var at: Vector3 = c.selected.global_position+Vector3.UP*2.22
+			if not player.camera.is_position_behind(at):
+				draw_arc(player.camera.unproject_position(at),8,0,TAU,20,GOLD,3,true)
 	var bottom := Vector2(origin.x,size.y-origin.y-36)
-	draw_rect(Rect2(bottom,Vector2(1030,36)),INK)
+	draw_rect(Rect2(bottom-Vector2(0,29),Vector2(1030,65)),INK)
+	label(bottom+Vector2(14,-7),"Alt + LMB   Form / release     Ctrl + LMB   Pull / shield     Add Alt   Pin     Air + Shift + LMB   Dart",15,MINT)
 	label(bottom+Vector2(14,24),"WASD  Move     RMB  Focus     Alt  Plant     Shift  Intensify     Space  Jump / Kick     Ctrl  Grip     Wheel  Zoom     R  Reset     Esc  Release mouse" if player.active else "Mouse released     /     Click inside the game to resume",15)

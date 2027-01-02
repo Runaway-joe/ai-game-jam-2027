@@ -42,3 +42,39 @@ static func drum(parent: Node3D, at: Vector3, bottom: float, top: float, height:
 	shape.height = height
 	shape.radial_segments = sides
 	return mesh(parent, at, shape, color)
+
+static func masonry(turf: bool, wall: bool) -> ShaderMaterial:
+	var key := str(turf,wall)
+	if not palette.has(key):
+		var shade := ShaderMaterial.new()
+		shade.shader = preload("res://masonry.gdshader")
+		shade.set_shader_parameter("turf",turf)
+		shade.set_shader_parameter("wall",wall)
+		palette[key] = shade
+	return palette[key]
+
+static func enamel(root: Node3D) -> void:
+	for child in root.get_children():
+		if child is MeshInstance3D and child.material_override is StandardMaterial3D:
+			var color: Color = child.material_override.albedo_color
+			var key := "toon"+color.to_html()
+			if not palette.has(key):
+				var mat := ShaderMaterial.new()
+				mat.shader = preload("res://glaze.gdshader")
+				mat.set_shader_parameter("pigment",color)
+				var edge := ShaderMaterial.new()
+				edge.shader = preload("res://outline.gdshader")
+				mat.next_pass = edge
+				palette[key] = mat
+			child.material_override = palette[key]
+		if child is Node3D:
+			enamel(child)
+
+static func oval(parent: Node3D, at: Vector3, size: Vector3, tint: String) -> MeshInstance3D:
+	var sphere := SphereMesh.new()
+	sphere.height = 1
+	sphere.radial_segments = 12
+	sphere.rings = 6
+	var item := mesh(parent,at,sphere,tint)
+	item.scale = size
+	return item

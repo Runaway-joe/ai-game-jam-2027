@@ -15,6 +15,9 @@ func _ready() -> void:
 	G.drum(core,Vector3(0,0,-0.12),0.32,0.018,1.18,"704530",6).rotation.x = -PI/2
 	G.drum(core,Vector3(0,0,0.59),0.17,0.32,0.29,"bd7240",6).rotation.x = -PI/2
 	G.drum(core,Vector3(0,0,0.42),0.34,0.34,0.09,"ffcc64",6).rotation.x = -PI/2
+	for i in 3:
+		var streak := G.drum(core,Vector3(cos(i*2.1)*.19,sin(i*2.1)*.19,.68),.04,.003,.61,"ffc26c",4)
+		streak.rotation.x = PI/2
 	plates = G.pivot(self,Vector3.ZERO)
 	for i in range(-1,2):
 		for j in range(-1,2):
@@ -29,6 +32,11 @@ func resize(amount: float) -> void:
 
 func form_shield() -> void:
 	shield = true
+	for child in plates.get_children():
+		if child.position.z>0.08 and child.mesh.size.x<.2:
+			child.material_override = child.material_override.duplicate()
+			child.material_override.emission_enabled = true
+			child.material_override.emission = Color("f5bb4a")
 	core.hide()
 	plates.show()
 	speed = Vector3.ZERO

@@ -23,6 +23,7 @@ var peak := 0.0
 var route := 0
 var alert := false
 var gap := INF
+var inaccessible := 0.0
 var gaining := 0.0
 var leap_cd := 0.0
 var locked_dir := Vector3.ZERO
@@ -93,6 +94,7 @@ func respawn() -> void:
 	thrown = false
 	leap_cd = 0
 	gap = INF
+	inaccessible = 0
 	gaining = 0
 	enter("Patrol")
 
@@ -103,6 +105,7 @@ func enter(next: String, duration := 0.0) -> void:
 func recover(seconds: float) -> void:
 	recovery = maxf(recovery,seconds)
 	enter("Recover")
+	inaccessible = 0
 	gaining = 0
 
 func release(force: Vector3,pinned: bool) -> void:
@@ -124,6 +127,7 @@ func hurt(amount: int) -> void:
 	world.effects.blood(position,mini(amount,hp))
 	hp = maxi(0,hp-amount)
 	flash = 0.17
+	world.currents.burst(position+U*.7,.85)
 	world.sound.play_at("hurt" if hp else "death",position)
 	if hp==0:
 		drop_blade()
@@ -244,16 +248,47 @@ func decide(dt: float) -> Vector3:
 		enter("Patrol")
 		return leg.normalized()*1.85
 	if spear.mode!=spear.EQUIPPED:
+		inaccessible = 0
 		gaining = 0
 		return unarmed(delta,distance)
 	gaining = gaining+dt if increasing and clear else 0.0
 	heading = delta.normalized() if delta.length()>0.01 else heading
+	# A stationary perch gets a grace period. Step back for a clear
+	# throwing lane if the lip hides the player, never through a wall.
+	var perched: bool = offset.y>=1.25 and not p.airborne and is_on_floor()
+	var blocked := false
+	if not perched and is_on_floor() and not p.airborne and distance>=2.95:
+		blocked = (inaccessible>0 or is_on_wall()) and not c.trace(position+U*.72,position+U*.72+heading*.95).is_empty()
+	inaccessible = inaccessible+dt if perched or (blocked and clear) else 0.0
+	if perched and not clear and delta.length()<offset.y*2.8+1:
+		if is_on_wall():
+			var tangent := get_wall_normal().cross(U).normalized()*turn_side
+			if c.trace(position+U*.28+tangent,position-U*.6+tangent) and c.trace(position+U*.48,position+U*.48+tangent).is_empty():
+				enter("Chase")
+				return tangent*RUN
+		for angle in [0.0,.55,-.55,1.12,-1.12,1.57,-1.57]:
+			var away := (-heading).rotated(U,angle*turn_side)
+			var back := position+away*1.15
+			if not c.trace(back+U*.3,back-U*.55):
+				continue
+			var open := true
+			for offset_x in [-.34,.34]:
+				var eye: Vector3 = position+U*.55+away.cross(U)*offset_x
+				if c.trace(eye,eye+away*1.15):
+					open = false
+					break
+			if open:
+				enter("Chase")
+				return away*RUN*.65
 	if clear and is_on_floor():
 		if distance<2.95 and absf(offset.y)<1.25:
 			locked_dir = heading
 			enter("Thrust" if distance<1.75 else "Lunge",0.44 if distance<1.75 else 0.62)
 			return Vector3.ZERO
-		if gaining>=1.25:
+		if inaccessible>0 and inaccessible<1.25:
+			enter("Chase")
+			return Vector3.ZERO
+		if gaining>=1.25 or inaccessible>=1.25:
 			enter("Throw",0.42)
 			return Vector3.ZERO
 	enter("Chase")

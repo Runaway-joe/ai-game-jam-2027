@@ -34,17 +34,19 @@ func torch(parent: Node3D, at: Vector3, size: float) -> Node3D:
 	light.omni_range = 6.7
 	light.omni_attenuation = 1.15
 	for i in 3:
-		var fire := G.drum(wick,Vector3(0.07*(i-1),0.19,0),0.121,0,0.43+i*0.09,"ff8221",6)
+		var fire := G.drum(wick,Vector3(0.07*(i-1),0.19,0),0.121,0,0.43+i*0.09,"f86817",6)
 		bright(fire,"ff4405")
 	var core := G.drum(wick,U*0.084,0.164,0.022,0.31,"fff686",7)
 	bright(core,"ffce44")
 	var motes := []
 	for i in 8:
-		var bit := G.box(wick,U,Vector3.ONE*0.024,"ffda68" if i<5 else "534554")
+		var bit := G.oval(wick,U,Vector3.ONE*0.024,"ffda68" if i<5 else "534554")
 		if i<5:
 			bright(bit,"ff9025")
 		else:
-			bit.transparency = 0.72
+			bit.material_override = bit.material_override.duplicate()
+			bit.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			bit.material_override.albedo_color = Color(.63,.56,.53,.28)
 		motes.append(bit)
 	fires.append([wick,light,motes])
 	return body
@@ -65,7 +67,9 @@ func _ready() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color("57b6cb")
 	mat.roughness = 0.09
-	mat.metallic = 0.53
+	mat.metallic = 0.37
+	mat.rim_enabled = true
+	mat.rim = .61
 	disk.material_override = mat
 	for i in 9:
 		var a := i*2.4
@@ -130,7 +134,7 @@ func _physics_process(dt: float) -> void:
 	for i in fires.size():
 		var wick = fires[i][0]
 		var flicker := sin(clock*14+i*6.7)*0.12+sin(clock*23+i)*0.08
-		fires[i][1].light_energy = 2.65+flicker*2
+		fires[i][1].light_energy = 1.36+flicker*1.7
 		for j in 3:
 			var flame = wick.get_child(j+1)
 			flame.scale.y = 1+flicker+sin(j+clock*9)*0.21
@@ -139,4 +143,4 @@ func _physics_process(dt: float) -> void:
 			var bit = fires[i][2][j]
 			var life := fmod(clock*(0.68+j*0.061)+j*0.37+i,1.0)
 			bit.position = Vector3(sin(clock*4+j)*0.16,life*1.26+0.15,cos(clock*4+j)*0.13)
-			bit.scale = Vector3.ONE*(1-life if j<5 else sin(PI*life)*4)
+			bit.scale = Vector3.ONE*.024*(1-life if j<5 else sin(PI*life)*2.7)

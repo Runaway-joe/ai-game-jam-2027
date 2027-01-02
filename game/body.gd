@@ -16,19 +16,17 @@ var phase := 0.0
 var stride := 0.0
 var stance := 0.0
 
+var mantle := preload("res://mantle.gd").new()
+
 func _ready() -> void:
 	G.drum(self, Vector3(0,0.89,0), 0.19,0.22,0.19,DARK)
 	G.drum(self, Vector3(0,0.97,0), 0.225,0.225,0.055,GOLD)
 	torso = G.pivot(self,Vector3(0,1,0))
-	G.drum(torso,Vector3(0,0.24,0),0.2,0.305,0.48,TEAL,8).scale.z = 0.72
+	G.drum(torso,Vector3(0,0.24,0),0.19,0.287,0.46,LIGHT,8).scale.z = 0.72
 	G.drum(torso,Vector3(0,0.49,0),0.25,0.15,0.12,DARK)
 	G.drum(torso,Vector3(0,0.54,0),0.21,0.2,0.08,GOLD)
 	G.box(torso,Vector3(0,0.28,0.19),Vector3(0.13,0.13,0.025),LIGHT).rotation.z = PI/4
 	head = G.pivot(torso, Vector3(0,0.59,0))
-	G.drum(head, Vector3(0,0.12,0),0.15,0.17,0.29,LIGHT)
-	G.box(head,Vector3(0,0.128,-0.13),Vector3(0.276,0.103,0.116),DARK)
-	G.box(head,Vector3(0,0.13,-0.192),Vector3(0.19,0.035,0.01),GOLD)
-	G.box(head,Vector3(0,0.23,-0.018),Vector3(0.065,0.094,0.34),TEAL)
 	for side in [-1,1]:
 		var hip := G.pivot(self,Vector3(side*0.135,0.86,0))
 		legs.append(hip)
@@ -38,8 +36,7 @@ func _ready() -> void:
 		G.drum(knee,Vector3(0,-0.185,0),0.073,0.096,0.37,TEAL)
 		var boot := G.pivot(knee,Vector3(0,-0.403,0))
 		boots.append(boot)
-		G.box(boot,Vector3(0,0,-0.05),Vector3(0.167,0.154,0.29),DARK)
-		G.box(boot,Vector3(0,0.012,-0.18),Vector3(0.164,0.074,0.045),LIGHT)
+		G.box(boot,Vector3(0,-.044,-0.05),Vector3(0.167,0.066,0.29),DARK)
 		var arm := G.pivot(torso,Vector3(side*0.315,0.425,0))
 		arms.append(arm)
 		G.drum(arm,Vector3(0,-0.114,0),0.078,0.105,0.32,DARK)
@@ -49,7 +46,11 @@ func _ready() -> void:
 		elbow.rotation.x = 0.55
 		G.drum(elbow,Vector3(0,-0.14,0),0.083,0.097,0.265,TEAL)
 		G.drum(elbow,Vector3(0,-0.24,0),0.088,0.088,0.05,GOLD)
-		G.box(elbow,Vector3(0,-0.337,0),Vector3.ONE*0.143,DARK)
+		G.box(elbow,Vector3(0,-0.337,0),Vector3(.114,.123,.119),DARK)
+
+	add_child(mantle)
+	mantle.dress(self)
+	G.enamel(self)
 
 # Visual state only. Gameplay still owns heading, contact, launch and aim.
 var throw_time := 0.0
@@ -107,6 +108,7 @@ func pose(dt: float, velocity: Vector3, goal: float, gaze: float, pitch: float, 
 	var p = get_parent()
 	var c = p.combat
 	clock += dt
+	mantle.wave(dt,velocity.length(),air)
 	throw_time = maxf(0,throw_time-dt)
 	var cast := smoothstep(0.0,0.21,throw_time)
 	var dart: bool = air and c != null and c.dash_time>0

@@ -16,6 +16,10 @@ func setup(owner_gob) -> void:
 	G.drum(self,Vector3(0,0,-1.06),0.137,0.004,0.41,"dee5e7",4).rotation.x = -PI/2
 	G.box(self,Vector3(0,0,-0.74),Vector3(0.076,0.42,0.061),"e43e31").rotation.x = 0.72
 
+	for i in 6:
+		G.drum(self,Vector3(0,0,.34+i*.083),.043,.043,.061,"492c32" if i%2 else "d59557",8).rotation.x = PI/2
+	G.enamel(self)
+
 func equip() -> void:
 	show()
 	mode = EQUIPPED

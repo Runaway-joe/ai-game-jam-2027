@@ -394,6 +394,7 @@ func fly(rock, dt: float) -> void:
 			embed(end,hit.normal,rock.mass)
 			if garden:
 				garden.sound.play_at("stone",end)
+				garden.currents.burst(end,rock.mass+.55)
 		discard(rock)
 	else:
 		rock.global_position = end

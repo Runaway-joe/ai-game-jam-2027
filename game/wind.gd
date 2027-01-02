@@ -44,6 +44,9 @@ func setup(combat) -> void:
 		G.box(blade,Vector3(0,0,-0.58),Vector3(0.14,0.055,1.12),"12baca")
 		G.box(blade,Vector3(-0.075,0,-0.65),Vector3(0.04,0.056,1.04),"e4fff7")
 		G.drum(blade,Vector3(0,0,-1.22),0.105,0.005,0.24,"9affef",4).rotation.x = -PI/2
+		for j in 3:
+			G.box(blade,Vector3(0,0,-.19-j*.145),Vector3(.075,.074,.075),"ffe290").rotation.y = PI/4
+	G.enamel(self)
 	hide()
 
 func lose() -> void:

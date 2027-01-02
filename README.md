@@ -8,15 +8,17 @@ Joe ([@Runaway-joe](https://github.com/Runaway-joe)) is the sole human developer
 
 Joe wants to see how far ChatGPT and Codex can take a task from an idea to a working result. Their intended roles include research, design discussion, programming, testing, troubleshooting and documentation. This journal records which tasks they actually complete, where Joe steps in and what happens when the tools get something wrong.
 
-## Play Falling Garden · v0.6
+## Play Falling Garden · v0.7
 
 Open [game/project.godot](game/project.godot) in Godot 4.8 Standard. Press **F5**. The standalone game starts fullscreen. Move with **WASD**, orbit with the mouse, and zoom with the wheel. **R** restarts the scene. **Esc** releases the pointer. Click to resume.
+
+**F3** toggles the full test display and control reference. The three green segments show health, the small diamonds show lives, and the two lower emblems respond to earth and air actions. The reticle ring turns gold at damaging mass. An exclamation mark warns of an incoming attack.
 
 ### First encounter
 
 Both fighters have 3 HP. **G** restores Gobby and his gear in place of the previous opponent. **R** reloads the island. **T** sends a test shot. Esc also pauses combat while the pointer is free.
 
-- Watch the enemy bar for intent, HP and accumulating tilt. A gold dot marks assisted aim. Try approaching, stomping, or sprinting away. Gobby throws after losing ground for 1.25 seconds with clear sight. An unarmed roll can be interrupted.
+- Watch the enemy bar for intent, HP and accumulating tilt. A gold dot marks assisted aim. Try approaching, stomping, or sprinting away. Gobby throws after losing ground for 1.25 seconds with clear sight. He also seeks a clear throwing lane when an alerted chase stalls under a high perch. An unarmed roll can be interrupted.
 - Hold Ctrl + left mouse to catch an incoming spear. Aim, then release either control to redirect it. Hold Shift at release for longer powered flight. An incoming spear takes priority over blade recall.
 - A punch, unarmed dart, stomp, spear or earth shot of at least 75% mass costs 1 HP. An armed dart, cut or thrown blade costs 2. Smaller jabs affect balance. A full stone on recall carries instead of damaging. Pull and pin do no direct damage.
 - A fall beyond four player heights (7.52 m) costs 1 HP plus another per additional metre. A glide or ledge catch can save you. Each lost HP leaves a blood mark when ground is available.
@@ -201,3 +203,15 @@ Codex implemented the opponent, model, actions, terrain-aware pursuit, weapon an
 Testing exposed a full stone hitting its released passenger. Codex marked that passenger as already contacted and added a regression check. The first lighting preview also showed instant aggression at spawn. Reducing detection range to 4.65 m gives time to observe the patrol. Godot 4.8 on Linux passed 209 checks across movement, traversal, combat, garden and Gobby. Run `godot --headless --fixed-fps 60 --script tests/gobby.gd` from game, substituting each suite name. Headless runs build the sound bank but skip playback. A separate software-rendered run confirmed nonzero audio output. Windows performance, audio quality, timing and encounter difficulty still await Joe's playtest.
 
 Limitations include a one-metre routing grid, cosmetic fire and water, and a 96-mark blood history. G reuses the opponent and torch. Life loss refills the sword chest. No music or third-party game assets were added.
+
+### January 1, 2027 — Patch 07 · Visual identity
+
+Joe supplied an image as inspiration and approved a visual pass while leaving the game unnamed. He also wanted high ground to draw a spear throw. During his earlier playtest, RMB helped him track a surprisingly fast pursuer. He tried to give Gobby the Wind Sword but did not see the theft sequence on either run.
+
+Codex implemented original procedural geometry, materials and shaders in Godot. The white-haired hero wears ivory, teal and gold with a segmented scarf driven by motion. Gobby keeps his spear and torch. His ears, jaw and eyebrows react to combat. Distant ring ruins, cloud banks, waterfalls, ground inlay and vegetation give the testing island a setting. The inlaid surface still supplies finite earth. The distant islands are decorative. The screenshot was not imported as an asset.
+
+The new HUD retains the old diagnostics on F3. Wind ribbons, fragments, shield details and impact bursts accompany existing actions. Codex retuned synthesized effects and added a quiet wind loop. No music, new elemental powers or changes to the project settings were added.
+
+The first live perch test failed at one of four platforms. Gobby got stuck between pillars. Codex added lateral movement and clearance checks, then recorded all four launches in a regression suite. Throwing still requires line of sight at release. The AI uses local estimates of reachability and can still struggle on modified terrain.
+
+Validation in Godot 4.8 covered 217 checks across movement, traversal, combat, garden, Gobby and perches, including the four new chase scenarios. Run the additional suite from game with `godot --headless --fixed-fps 60 --script tests/perches.gd`. Codex inspected software-rendered gameplay and staged close-up frames and checked audio output by capture. Windows performance, perceived sound quality and combat readability await Joe's playtest.

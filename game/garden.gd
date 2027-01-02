@@ -4,17 +4,15 @@ const G = preload("res://shapes.gd")
 const Hud = preload("res://hud.gd")
 
 func _ready() -> void:
-	var sky := ProceduralSkyMaterial.new()
-	sky.sky_top_color = Color("273559")
-	sky.sky_horizon_color = Color("fa9978")
-	sky.ground_horizon_color = Color("fa9978")
+	var sky := ShaderMaterial.new()
+	sky.shader = preload("res://sky.gdshader")
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
 	env.sky.sky_material = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("c7d7ff")
-	env.ambient_light_energy = 0.38
+	env.ambient_light_energy = .39
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
@@ -22,18 +20,17 @@ func _ready() -> void:
 	add_child(sun)
 	sun.rotation_degrees = Vector3(-48,-36,0)
 	sun.shadow_enabled = true
-	sun.light_energy = 0.32
+	sun.light_energy = .70
+	sun.light_color = Color("fff0d4")
+	sun.shadow_opacity = .78
+	env.fog_enabled = true
+	env.fog_light_color = Color("b4d7ff")
+	env.fog_density = .008
+	env.fog_sky_affect = .06
 	sun.directional_shadow_max_distance = 55
-	env.sky.sky_material.ground_bottom_color = Color("7086ab")
-	env.sky.sky_material.ground_horizon_color = Color("dc8d80")
+	add_child(preload("res://horizon.gd").new())
 	soil = preload("res://soil.gd").new()
 	add_child(soil)
-	for i in 34:
-		var angle := i*2.4
-		var radius := 47.0+i%7*4
-		var pos := Vector3(sin(angle)*radius,-14+i%11*1.8,cos(angle)*radius)
-		G.drum(self,pos,1,5+i%4,21,"70657a",7)
-		G.drum(self,pos+Vector3.UP*11,5+i%4,4+i%4,1,"699e8b",7)
 	for i in 22:
 		var a := i*2.4
 		G.drum(self,Vector3(sin(a)*10,-6,cos(a)*10),1,5,6+i%5,"4b4657",7)
@@ -56,12 +53,15 @@ func _ready() -> void:
 	wind = preload("res://wind.gd").new()
 	add_child(wind)
 	wind.setup(combat)
+	currents = preload("res://currents.gd").new()
+	add_child(currents)
 	gob.setup(self)
 	var hud := Hud.new()
 	add_child(hud)
 	hud.player = $Player
 	$Player.pitch = -0.15
 
+var currents
 var sound
 var effects
 var gob
@@ -81,7 +81,7 @@ var resetting := false
 
 func platform(at: Vector3, width: float, treasure: bool) -> void:
 	obstacle(Vector3(at.x,-5,at.z),width,at.y+5,width)
-	var trim := "ffbf46" if treasure else "52fadd"
+	var trim := "e7ad50" if treasure else "51ded4"
 	for i in 4:
 		var rim := G.pivot(self,at)
 		rim.rotation.y = i*PI/2
@@ -89,8 +89,14 @@ func platform(at: Vector3, width: float, treasure: bool) -> void:
 	var base := G.pivot(self,at)
 	G.box(base,Vector3.UP*0.25,Vector3(1.22,0.5,0.76),"763923")
 	var lid := G.pivot(base,Vector3(0,0.5,-0.38))
+	for side in [-1,1]:
+		G.box(base,Vector3(0,.26,side*.39),Vector3(1.16,.36,.032),"432c31" if treasure else "164858")
+		G.box(base,Vector3(0,.26,side*.418),Vector3(.239,.239,.041),trim).rotation.z = PI/4
+		G.box(base,Vector3(0,.26,side*.447),Vector3(.137,.137,.031),"262538").rotation.z = PI/4
+	for y in [.045,.46]:
+		G.box(base,Vector3.UP*y,Vector3(1.25,.071,.85),"b57b3e")
 	lids.append(lid)
-	G.box(lid,Vector3(0,0.13,0.38),Vector3(1.24,0.26,0.78),"b2542c")
+	G.box(lid,Vector3(0,0.13,0.38),Vector3(1.24,0.26,0.78),"884325")
 	for x in [-0.48,0.48]:
 		G.box(base,Vector3(x,0.25,0),Vector3(0.11,0.52,0.81),trim)
 		G.box(lid,Vector3(x,0.13,0.38),Vector3(0.11,0.3,0.82),trim)
@@ -190,10 +196,16 @@ func _physics_process(dt: float) -> void:
 			notify("Catch the blade   /   Ctrl + LMB",740)
 
 func obstacle(at: Vector3, length: float, height: float, depth: float) -> void:
-	G.box(self,at+Vector3.UP*height*0.5,Vector3(length,height,depth),"364e60",true)
-	G.box(self,at+Vector3.UP*(height-0.12),Vector3(length+0.02,0.14,depth+0.02),"eb9960")
+	G.box(self,at+Vector3.UP*height*0.5,Vector3(length,height,depth),"364e60",true).material_override = G.masonry(false,true)
+	for side in [-1,1]:
+		for end in [-1,1]:
+			var corner := at+Vector3(side*(length*.5-.115),height*.5,end*(depth*.5-.115))
+			G.box(self,corner,Vector3(.25,height,.25),"b5aa96")
+			G.box(self,corner+Vector3.UP*(height*.5-.32),Vector3(.29,.12,.29),"946440")
+			G.box(self,corner+Vector3.UP*(height*.5-.55),Vector3(.28,.25,.28),"217275")
+	G.box(self,at+Vector3.UP*(height-0.12),Vector3(length+0.02,0.14,depth+0.02),"cba76a")
 	for y in range(1,int(height)):
-		G.box(self,at+Vector3.UP*y,Vector3(length+0.01,0.018,depth+0.01),"688595")
+		G.box(self,at+Vector3.UP*y,Vector3(length+0.01,0.018,depth+0.01),"9a9389")
 
 # Broken stone gateposts and wind pennants mark the exposed island edges.
 func landmarks() -> void:
@@ -201,21 +213,14 @@ func landmarks() -> void:
 		for z in [-12,11]:
 			var at := Vector3(side*12,0,z)
 			obstacle(at+Vector3.DOWN*5,1.3,7.7,1.3)
-			G.box(self,at+Vector3.UP*2.78,Vector3(1.48,0.18,1.48),"efb065")
+			G.box(self,at+Vector3.UP*2.78,Vector3(1.48,0.18,1.48),"e6c88f")
 			G.drum(self,at+Vector3.UP*3.98,0.06,0.04,2.24,"593942")
 			G.drum(self,at+Vector3.UP*5.13,0.12,0,0.32,"ffba51")
 			for j in 8:
-				var flag := G.box(self,at+Vector3(0.09+j*0.18,4.65+sin(j*0.8)*0.07,cos(j*0.72)*0.12),Vector3(0.195,0.75-j*0.065,0.055),"fdcb67" if j==1 else "cb533f")
+				var flag := G.box(self,at+Vector3(0.09+j*0.18,4.65+sin(j*0.8)*0.07,cos(j*0.72)*0.12),Vector3(0.195,0.75-j*0.065,0.055),"fdcb67" if j==1 else "126783")
 				flag.rotation.y = sin(j*0.72)*0.4
 	for i in 4:
 		var cliff := G.pivot(self,Vector3.ZERO)
 		cliff.rotation.y = i*PI/2
 		for j in range(-14,15,3):
 			G.drum(cliff,Vector3(j,-7.7-(j%3)*0.38,13.5),0.25,2.1,5.1,"554960",6)
-	for at in [Vector3(-10,3,-6),Vector3(10,4,3),Vector3(7,5,-10)]:
-		for j in 3:
-			var base: Vector3 = at+Vector3(j*0.59-0.7,0,-0.38)
-			var h := 1.4+0.65*j
-			G.drum(self,base+Vector3.UP*h*0.32,0.14,0.09,h*0.64,"61404a",6)
-			for k in 3:
-				G.drum(self,base+Vector3.UP*(0.48+k*0.18)*h,h*(0.31-0.045*k),0.02,h*0.53,["196465","218276","42a77c"][k],7)

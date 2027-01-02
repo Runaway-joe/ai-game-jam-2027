@@ -7,6 +7,9 @@ var torso: Node3D
 var head: Node3D
 var legs := []
 var arms := []
+var brows := []
+var ears := []
+var jaw: Node3D
 var phase := 0.0
 var roll := 0.0
 
@@ -21,15 +24,20 @@ func _ready() -> void:
 	G.drum(head,U*0.16,0.295,0.21,0.11,"a0ce53",8)
 	G.drum(head,U*0.24,0.075,0.05,0.09,"e98a35",6)
 	G.drum(head,U*0.335,0.09,0.01,0.14,"512337",6).rotation.x = 0.5
-	G.box(head,Vector3(0,-0.095,-0.228),Vector3(0.32,0.07,0.046),"3d2332")
+	jaw = G.box(head,Vector3(0,-0.095,-0.228),Vector3(0.32,0.07,0.046),"3d2332")
 	G.drum(head,Vector3(0,-0.044,-0.306),0.072,0.009,0.16,"68a142",5).rotation.x = -1.92
 	for side in [-1,1]:
 		var ear := G.drum(head,Vector3(side*0.352,0.068,0),0.123,0.002,0.32,"91ca4e",5)
+		ears.append(ear)
 		ear.rotation.z = -side*1.12
 		G.drum(ear,Vector3(0,-0.018,-0.048),0.081,0,0.242,"cf7949",4)
 		G.box(head,Vector3(side*0.109,0.033,-0.25),Vector3(0.122,0.086,0.032),"ffe069").rotation.z = side*0.18
 		G.box(head,Vector3(side*0.1,0.032,-0.271),Vector3(0.024,0.063,0.012),"301d29")
-		G.box(head,Vector3(side*0.108,0.09,-0.259),Vector3(0.173,0.042,0.04),"263634").rotation.z = side*0.29
+		var brow := G.box(head,Vector3(side*0.108,0.09,-0.259),Vector3(0.173,0.042,0.04),"263634")
+		brows.append(brow)
+		G.oval(head,Vector3(side*.079,.047,-.285),Vector3.ONE*.016,"fff7ce")
+		G.drum(head,Vector3(side*.052,-.076,-.264),0,.018,.048,"ffe8b6",5)
+		G.drum(ear,Vector3(0,-.064,-.075),.086,.085,.026,"e0a247",8)
 		G.drum(head,Vector3(side*0.117,-0.093,-0.265),0.026,0,0.104,"fff1c5",5)
 		var leg := G.pivot(torso,Vector3(side*0.124,0,0))
 		legs.append(leg)
@@ -46,6 +54,14 @@ func _ready() -> void:
 		else:
 			left = hand
 
+		G.drum(leg,-U*.285,.08,.092,.095,"875337")
+		G.drum(arm,-U*.028,.112,.092,.093,"985431" if side>0 else "48263a")
+		G.drum(arm,-U*.073,.118,.113,.031,"efa637")
+	G.oval(head,Vector3(0,.164,.054),Vector3(.63,.348,.583),"703c2e")
+	G.drum(head,U*.147,.318,.309,.049,"512737",10)
+	G.box(torso,Vector3(0,.205,-.197),Vector3(.081,.379,.048),"402432").rotation.z = .83
+	G.enamel(self)
+
 func animate(g,dt: float) -> void:
 	var speed: float = g.velocity.slide(U).length()
 	phase += dt*(3+speed*2)
@@ -56,6 +72,12 @@ func animate(g,dt: float) -> void:
 	var stab: bool = g.state=="Stab"
 	var windup: bool = g.state in ["Lunge","Thrust","Throw"]
 	var dodge: bool = g.state=="Dodge"
+	var scared: bool = panic or g.state=="Flee"
+	jaw.scale.y = 2.1 if scared else (.28 if prone else 1.0)
+	for i in 2:
+		var side := i*2-1
+		brows[i].rotation.z = side*(-.51 if scared else .51 if windup else .06 if g.recovery>0 else .29)
+		ears[i].rotation.z = -side*(1.74 if scared or prone else 1.09+stride*.22)
 	var height := 0.43+absf(stride)*0.063+sin(phase)*0.012
 	if g.thrown:
 		roll -= dt*11

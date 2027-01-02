@@ -14,8 +14,16 @@ func _ready() -> void:
 			if maxi(absi(x),absi(z))>=14 and rng.randf()>0.16:
 				tint = ["7a994f","829f54","93a555"][rng.randi_range(0,2)]
 			var column := G.box(self,Vector3(x,-DEPTH/2,z),Vector3(1,DEPTH,1),tint,true)
+			column.material_override = G.masonry(tint in ["7a994f","829f54","93a555"],false)
+			if maxi(absi(x),absi(z))>=14 and (x*37+z*19)%3==0:
+				var tuft := G.pivot(column,Vector3(0,DEPTH*.5,0))
+				for j in 5:
+					var blade := G.drum(tuft,Vector3(sin(j*4)*.29,.09,cos(j*4)*.26),.058,0,.26+.075*sin(x+j),"95b346" if j%2 else "669643",3)
+					blade.rotation.z = .62*sin(j+z)
+				if (x+z)%2==0:
+					G.drum(tuft,Vector3(0,.22,0),.07,.09,.07,"fff2bd",5)
 			if abs(x)<5 and abs(z)<8 and (x*7+z*19)%5==0:
-				G.box(column,Vector3(0.28,DEPTH*0.5,0.12),Vector3(0.15,0.013,0.074),"966345").rotation.y = z
+				G.box(column,Vector3(0.28,DEPTH*0.5,0.12),Vector3(0.15,0.013,0.074),"ad966f").rotation.y = z
 			column.get_child(0).add_to_group("soil")
 			cells[Vector2i(x,z)] = column
 

@@ -44,6 +44,20 @@ func run() -> void:
 	for i in 100:
 		g.decide(DT)
 	check(g.state=="Chase","stationary target never triggers throw")
+	p.position = Vector3(1,2.45,-4.11)
+	g.position = Vector3(1,0,-1)
+	for i in 45:
+		g.decide(DT)
+	check(g.state=="Chase","perch grace period")
+	for i in 36:
+		g.decide(DT)
+	check(g.state=="Throw","visible stationary player on high ledge")
+	g.act(.5)
+	check(s.mode==s.INBOUND,"throws uphill")
+	g.respawn()
+	p.position = Vector3(1,0,5)
+	g.alert = true
+	g.decide(DT)
 	for i in 50:
 		p.position.z += 0.046
 		g.decide(DT)
@@ -220,6 +234,7 @@ func run() -> void:
 	for i in 15:
 		w._physics_process(DT)
 	check(w.speed.y< -1,"gravity after powered flight")
-	check(level.sound.bank.size()==13,"audio patches")
+	check(level.sound.bank.size()==14,"audio patches")
+	check(level.sound.bank.breeze.loop_end==88200 and level.sound.bank.breeze.loop_mode==AudioStreamWAV.LOOP_FORWARD,"four second wind loop")
 	print(checks," Gobby checks, ",failures," failures")
 	quit(failures)

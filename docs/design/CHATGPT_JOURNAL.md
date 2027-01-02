@@ -27,3 +27,10 @@ Planned image direction: anime action still, elemental protagonist using air-dri
 
 ## Entry 005: First image rejected; gameplay screenshot direction
 Owner rejected the first anime illustration and corrected the enemy identity: the opponent is a goblin, not a human rival. Owner requests an in-game screenshot aesthetic. Assistant proposed third-person gameplay camera, stylized 3D anime cel shading, stone and air combat, readable playable terrain and believable scale. Owner replied “agree go,” authorizing this journal update and revised image in chat. Exact character modeling, HUD and composition remain exploratory; no game source or image assets changed in the repository.
+
+## Entry 005: First image rejected; second exploration approved
+- Owner rejected the first anime illustration as not close to the game.
+- Correction: the enemy in the prototype is a goblin, not a human rival.
+- Owner wants an in-game screenshot appearance rather than promotional illustration.
+- Proposed revision: third-person gameplay camera, stylized 3D anime cel shading, stone and air combat, goblin enemy, playable terrain. Exact character details and composition remain exploratory.
+- Owner said “agree go” authorizing the revised image and this journal update only. No game source changes.

@@ -30,7 +30,7 @@ func sense(p) -> Dictionary:
 		for h in [0.32,1.08]:
 			var from: Vector3 = pos+Vector3.UP*h
 			var hit := ray(p,from,from+toward*REACH)
-			if hit.is_empty() or hit.collider.is_in_group("training_dummy"):
+			if hit.is_empty() or hit.collider.is_in_group("training_dummy") or hit.collider is CharacterBody3D:
 				continue
 			var n: Vector3 = hit.normal
 			if absf(n.y)>0.05 or n.dot(blocked_normal)>0.97:

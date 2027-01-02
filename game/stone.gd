@@ -2,6 +2,7 @@ extends Node3D
 const G = preload("res://shapes.gd")
 var mass := 0.0
 var speed := Vector3.ZERO
+var powered := 0.0
 var age := 0.0
 var struck := {}
 var carrier = null

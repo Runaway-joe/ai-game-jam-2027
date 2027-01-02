@@ -5,16 +5,16 @@ const Hud = preload("res://hud.gd")
 
 func _ready() -> void:
 	var sky := ProceduralSkyMaterial.new()
-	sky.sky_top_color = Color("397e99")
-	sky.sky_horizon_color = Color("ffebce")
-	sky.ground_horizon_color = Color("ffebce")
+	sky.sky_top_color = Color("273559")
+	sky.sky_horizon_color = Color("fa9978")
+	sky.ground_horizon_color = Color("fa9978")
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
 	env.sky.sky_material = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("fff4ed")
-	env.ambient_light_energy = 0.43
+	env.ambient_light_color = Color("c7d7ff")
+	env.ambient_light_energy = 0.38
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
@@ -22,10 +22,10 @@ func _ready() -> void:
 	add_child(sun)
 	sun.rotation_degrees = Vector3(-48,-36,0)
 	sun.shadow_enabled = true
-	sun.light_energy = 0.48
+	sun.light_energy = 0.32
 	sun.directional_shadow_max_distance = 55
 	env.sky.sky_material.ground_bottom_color = Color("7086ab")
-	env.sky.sky_material.ground_horizon_color = Color("ffdbac")
+	env.sky.sky_material.ground_horizon_color = Color("dc8d80")
 	soil = preload("res://soil.gd").new()
 	add_child(soil)
 	for i in 34:
@@ -46,15 +46,29 @@ func _ready() -> void:
 	combat = preload("res://combat.gd").new()
 	add_child(combat)
 	combat.garden = self
-	combat.setup($Player,[dummy(Vector3(1,0,1))])
+	sound = preload("res://foley.gd").new()
+	add_child(sound)
+	effects = preload("res://effects.gd").new()
+	add_child(effects)
+	gob = preload("res://gobby.gd").new()
+	add_child(gob)
+	combat.setup($Player,[gob])
 	wind = preload("res://wind.gd").new()
 	add_child(wind)
 	wind.setup(combat)
+	gob.setup(self)
 	var hud := Hud.new()
 	add_child(hud)
 	hud.player = $Player
 	$Player.pitch = -0.15
 
+var sound
+var effects
+var gob
+var hp := 3
+var hurt_time := 0.0
+var freeze := 0.0
+var peak := 0.0
 var soil
 var combat
 var wind
@@ -85,19 +99,39 @@ func platform(at: Vector3, width: float, treasure: bool) -> void:
 func notify(msg: String, hz: float) -> void:
 	timer = 2
 	notice = msg
-	var sound := AudioStreamPlayer.new()
-	var wav := AudioStreamWAV.new()
-	wav.mix_rate = 22050
-	wav.format = AudioStreamWAV.FORMAT_8_BITS
-	var samples := PackedByteArray()
-	for i in 5500:
-		var t := i/22050.0
-		samples.append(roundi(128+sin(TAU*hz*t)*(1+sin(76*t)*0.25)*exp(-15*t)*39))
-	wav.data = samples
-	sound.stream = wav
-	add_child(sound)
-	sound.finished.connect(sound.queue_free)
-	sound.play()
+	if hz>0:
+		sound.play_at("coin" if hz>=740 else "rotor" if hz==410 else "stone",$Player.position)
+
+func fall_loss(distance: float) -> int:
+	return 0 if distance<=1.88*4 else 1+floori(distance-1.88*4)
+
+func damage(amount: int) -> void:
+	if hp<=0 or resetting or amount<=0:
+		return
+	effects.blood($Player.position,mini(hp,amount))
+	hp = maxi(0,hp-amount)
+	sound.play_at("slam",$Player.position)
+	hurt_time = 0.32
+	if wind.mode==wind.HELD:
+		wind.spawn(combat.chest())
+		notify("Sword dropped",0)
+	if combat.state in [combat.GATHER,combat.FORM]:
+		combat.state = combat.SPENT
+		combat.finish()
+		combat.state = combat.SPENT
+	if hp==0:
+		call_deferred("die")
+
+func hitstop() -> void:
+	freeze = 0.07
+	$Player.camera.h_offset = 0.085
+
+func _process(dt: float) -> void:
+	$Player.camera.h_offset = move_toward($Player.camera.h_offset,0,dt*0.6)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_G:
+		gob.respawn()
 
 func restart() -> void:
 	if not resetting:
@@ -105,10 +139,14 @@ func restart() -> void:
 		get_tree().call_deferred("reload_current_scene")
 
 func die() -> void:
+	hp = 3
+	peak = 0
 	lives -= 1
 	if lives<=0:
 		restart()
 		return
+	if wind.mode==wind.STOLEN and gob.hp>0:
+		gob.recover(0.6)
 	wind.lose()
 	lids[1].rotation.x = 0
 	$Player.reset_pose()
@@ -117,6 +155,17 @@ func die() -> void:
 
 func _physics_process(dt: float) -> void:
 	timer = maxf(0,timer-dt)
+	hurt_time = maxf(0,hurt_time-dt)
+	freeze = maxf(0,freeze-dt)
+	if freeze>0 or not $Player.active:
+		return
+	var y: float = $Player.position.y
+	if $Player.traversal.hanging or wind.glide or $Player.velocity.y>0:
+		peak = y
+	peak = maxf(y,peak)
+	if not $Player.airborne and y>=-5.2:
+		damage(fall_loss(peak-y))
+		peak = y
 	if $Player.position.y < -10:
 		die()
 		return
@@ -139,32 +188,6 @@ func _physics_process(dt: float) -> void:
 		else:
 			wind.spawn(lid.global_position+Vector3.UP*0.55)
 			notify("Catch the blade   /   Ctrl + LMB",740)
-
-func dummy(at: Vector3):
-	var target = preload("res://dummy.gd").new()
-	target.name = "Dummy"
-	add_child(target)
-	target.position = at
-	target.add_to_group("training_dummy")
-	var hit := CollisionShape3D.new()
-	var shape := CylinderShape3D.new()
-	shape.radius = 0.43
-	shape.height = 1.98
-	hit.shape = shape
-	target.add_child(hit)
-	hit.position.y = 0.99
-	G.drum(target,Vector3(0,0.07,0),0.46,0.38,0.14,"344654")
-	G.drum(target,Vector3(0,0.54,0),0.108,0.1,0.88,"764937")
-	G.drum(target,Vector3(0,1.22,0),0.235,0.34,0.74,"c85633")
-	G.drum(target,Vector3(0,1.77,0),0.168,0.19,0.35,"ffa543")
-	G.box(target,Vector3(0,1.79,0.156),Vector3(0.3,0.082,0.069),"472f34")
-	for side in [-1,1]:
-		G.drum(target,Vector3(side*0.4,1.32,0),0.085,0.116,0.41,"f39b33")
-	for i in 3:
-		G.drum(target,Vector3(0,1.285,0.302+0.022*i),0.21-i*0.071,0.21-i*0.071,0.045,["ffebc2","b73322","ffebc2"][i],24).rotation.x = PI/2
-
-	target.setup()
-	return target
 
 func obstacle(at: Vector3, length: float, height: float, depth: float) -> void:
 	G.box(self,at+Vector3.UP*height*0.5,Vector3(length,height,depth),"364e60",true)

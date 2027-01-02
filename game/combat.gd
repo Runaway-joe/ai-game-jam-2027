@@ -26,6 +26,7 @@ var dash_velocity := Vector3.ZERO
 var dash_used := false
 var shots := []
 var pending := []
+var boosted := false
 var spring_lock := 0.0
 
 func setup(player, fighters: Array) -> void:
@@ -45,8 +46,13 @@ func build_blocks() -> void:
 		blocks.append(block)
 
 func reset() -> void:
-	for d in targets:
-		d.restore()
+	if not garden:
+		for d in targets:
+			d.restore()
+	elif garden.gob.controlled:
+		garden.gob.release(Vector3.ZERO,false)
+	if garden and garden.gob.spear.mode in [garden.gob.spear.RECALL,garden.gob.spear.CAPTURED]:
+		garden.gob.spear.drop()
 	for list in ([stones,blocks,shots] if garden else [steps,stones,blocks,shots]):
 		for item in list:
 			remove_child(item)
@@ -95,7 +101,9 @@ func choose() -> void:
 		forward = (forward+intent*0.6).normalized()
 	var best := INF
 	for d in targets:
-		var center: Vector3 = d.global_position+Vector3.UP*1.05
+		if garden and d.hp<=0:
+			continue
+		var center: Vector3 = d.global_position+Vector3.UP*(0.78 if garden else 1.05)
 		var delta_pos := center-chest()
 		var distance := delta_pos.length()
 		if distance>RANGE or not trace(chest(),center).is_empty():
@@ -139,6 +147,7 @@ func begin_pull() -> void:
 	if hand:
 		state = PULL
 		hand.age = 0
+		hand.struck.clear()
 		return
 	var at := chest()+(aim_point-chest()).limit_length(RANGE)
 	var floor_hit := trace(at+Vector3.UP*0.25,at+Vector3.DOWN*30)
@@ -185,6 +194,7 @@ func mass_at_source(request: float, consume: bool) -> float:
 func finish() -> void:
 	if garden:
 		garden.wind.release_pull()
+		garden.gob.spear.redirect(boosted)
 	if hand and state==FORM and garden:
 		hand.resize(mass_at_source(0.12+0.88*charge,true))
 		if hand.mass<=0:
@@ -195,6 +205,10 @@ func finish() -> void:
 		if state == FORM:
 			p.model.throw_time = 0.27
 			hand.speed = hand.global_position.direction_to(aim_point)*(13+hand.mass*5)
+			if garden:
+				hand.powered = 30 if boosted else 15
+				hand.speed *= 1.45 if boosted else 1.0
+				garden.sound.play_at("swish",chest())
 			hand.aim(hand.speed)
 			hand.age = 0
 		else:
@@ -212,10 +226,12 @@ func finish() -> void:
 	charge = 0
 
 func command(dt: float, down: bool, alt: bool, ctrl: bool, shift: bool) -> void:
+	boosted = shift
 	var pressed := down and not previous
 	previous = down
 	if garden and not ctrl:
 		garden.wind.release_pull()
+		garden.gob.spear.redirect(shift)
 	if not down:
 		finish()
 		return
@@ -225,16 +241,24 @@ func command(dt: float, down: bool, alt: bool, ctrl: bool, shift: bool) -> void:
 		return
 	if pressed and not p.traversal.hanging:
 		if ctrl:
-			if garden and garden.wind.recall():
+			if garden and garden.gob.spear.mode==garden.gob.spear.INBOUND and garden.gob.spear.catchable():
+				garden.gob.spear.mode = garden.gob.spear.RECALL
+				state = SPENT
+			elif garden and garden.wind.recall():
+				state = SPENT
+			elif garden and garden.gob.spear.catchable():
+				garden.gob.spear.mode = garden.gob.spear.RECALL
 				state = SPENT
 			else:
 				begin_pull()
 		elif alt and p.airborne and garden and garden.wind.mode==garden.wind.HELD:
-			garden.wind.toss()
+			garden.wind.toss(shift)
 			state = SPENT
 		elif alt and not p.airborne:
 			if garden:
 				set_source(trace(p.global_position+Vector3.UP*0.2,p.global_position+Vector3.DOWN*0.65))
+			if garden:
+				garden.sound.play_at("dig",chest())
 			state = FORM
 			hand = new_stone(p.global_position,0.12)
 		elif shift and p.airborne and not dash_used:
@@ -290,11 +314,17 @@ func retrieve(dt: float, alt: bool) -> void:
 		finish()
 		state = SPENT
 		return
-	if not hand.carrier and hand.mass>=CARRY_MASS:
+	if garden and hand.mass<0.99999 and not alt:
+		var gob = garden.gob
+		if gob.hp>0 and not hand.struck.has(gob) and dest.distance_to(gob.position+Vector3.UP*0.8)<0.8:
+			hand.struck[gob] = true
+			gob.impact(hand.speed*0.25,int(hand.mass>=0.75),hand.mass)
+	if not hand.carrier and hand.mass>=(0.99999 if garden else CARRY_MASS):
 		for d in targets:
 			var center: Vector3 = d.global_position+Vector3.UP
-			if center.distance_to(dest)<0.94 and d.restraint<=0:
+			if center.distance_to(dest)<0.94 and d.restraint<=0 and (not garden or d.hp>0):
 				hand.carrier = d
+				hand.struck[d] = true
 				d.controlled = true
 				d.velocity = Vector3.ZERO
 				break
@@ -333,6 +363,10 @@ func fracture(body) -> void:
 
 func fly(rock, dt: float) -> void:
 	rock.age += dt
+	if garden:
+		rock.powered -= rock.speed.length()*dt
+		rock.speed.y -= dt*23*smoothstep(0,4,-rock.powered)
+		rock.aim(rock.speed)
 	if rock.age>4:
 		discard(rock)
 		return
@@ -342,18 +376,24 @@ func fly(rock, dt: float) -> void:
 	if hit:
 		end = hit.position
 	for d in targets:
-		if rock.struck.has(d):
+		if rock.struck.has(d) or (garden and d.hp<=0):
 			continue
 		var center: Vector3 = d.global_position+Vector3.UP
 		var near := Geometry3D.get_closest_point_to_segment(center,start,end)
 		if Vector2(near.x-center.x,near.z-center.z).length()<0.46+rock.mass*0.23 and absf(near.y-center.y)<1.05:
 			rock.struck[d] = true
-			d.impact(rock.speed.normalized()*(0.7+rock.mass*3)+Vector3.UP*rock.mass*2)
+			var force: Vector3 = rock.speed.normalized()*(0.7+rock.mass*3)+Vector3.UP*rock.mass*2
+			if garden:
+				d.impact(force,int(rock.mass>=0.75),rock.mass)
+			else:
+				d.impact(force)
 	if hit:
 		if hit.collider.is_in_group("fracture"):
 			fracture(hit.collider)
 		else:
 			embed(end,hit.normal,rock.mass)
+			if garden:
+				garden.sound.play_at("stone",end)
 		discard(rock)
 	else:
 		rock.global_position = end
@@ -377,9 +417,8 @@ func tick_shots(dt: float) -> void:
 				state = SPENT
 		elif shot.get_meta("life")>0 and shot.position.distance_to(chest())>0.4:
 			continue
-		elif garden and shot.position.distance_to(chest())<=0.4 and garden.wind.mode==garden.wind.HELD:
-			garden.wind.shatter()
-			garden.notify("Blade shattered",135)
+		elif garden and shot.position.distance_to(chest())<=0.4:
+			garden.damage(1)
 		shots.erase(shot)
 		shot.queue_free()
 
@@ -392,14 +431,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		pending.append([event.pressed,event.alt_pressed,event.ctrl_pressed,event.shift_pressed])
 
 func _physics_process(dt: float) -> void:
+	if garden and (garden.freeze>0 or not p.active):
+		pending.clear()
+		return
 	spring_lock = maxf(0,spring_lock-dt)
 	choose()
 	for d in targets:
-		if garden and not d.controlled and d.remaining<=0:
-			var top := trace(d.home.origin+Vector3.UP*0.1,d.home.origin+Vector3.DOWN*7)
-			if top:
-				d.global_position = top.position
 		d.tick(dt)
+	if garden:
+		garden.gob.spear.tick(dt)
 	for rock in stones.duplicate():
 		if rock!=hand:
 			fly(rock,dt)
@@ -421,7 +461,13 @@ func _physics_process(dt: float) -> void:
 
 func dash_contact(body) -> void:
 	if body in targets:
-		body.impact(dash_velocity*0.54+Vector3.UP*3)
+		if garden and body.state=="Panic":
+			body.power_hit(dash_velocity.normalized())
+			rebound()
+		elif garden:
+			body.impact(dash_velocity*0.54+Vector3.UP*3,2 if garden.wind.mode==garden.wind.HELD else 1)
+		else:
+			body.impact(dash_velocity*0.54+Vector3.UP*3)
 	elif body.is_in_group("fracture"):
 		fracture(body)
 	dash_time = 0
@@ -433,6 +479,8 @@ func spring(request: Dictionary) -> bool:
 	var carried := Vector3.ZERO
 	var found := false
 	for d in targets:
+		if garden:
+			continue
 		var relative: Vector3 = base-d.global_position
 		if relative.y>1.25 and relative.y<2.42 and Vector2(relative.x,relative.z).length()<0.93:
 			carried = d.velocity
@@ -455,3 +503,25 @@ func spring(request: Dictionary) -> bool:
 		p.airborne = true
 		dash_time = 0
 	return found
+
+func rebound() -> void:
+	p.velocity.y = 8.5
+	p.airborne = true
+	p.motion.flight_name = "Rebound"
+	dash_used = false
+	garden.wind.used = false
+	garden.peak = p.position.y
+	spring_lock = 0.22
+
+func block(a: Vector3,b: Vector3) -> bool:
+	if state!=GUARD or not hand:
+		return false
+	var near := Geometry3D.get_closest_point_to_segment(hand.position,a,b)
+	if near.distance_to(hand.position)>0.88*hand.mass+0.23:
+		return false
+	hand.resize(hand.mass-0.34)
+	garden.sound.play_at("stone",near)
+	if hand.mass<=0:
+		finish()
+		state = SPENT
+	return true

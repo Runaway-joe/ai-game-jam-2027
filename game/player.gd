@@ -101,6 +101,8 @@ func movement_input() -> Vector2:
 		int(Input.is_physical_key_pressed(KEY_S))-int(Input.is_physical_key_pressed(KEY_W)))
 
 func _physics_process(dt: float) -> void:
+	if combat and combat.garden and (combat.garden.freeze>0 or not active):
+		return
 	advance(dt,movement_input() if active else Vector2.ZERO,
 		active and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT),
 		active and Input.is_key_pressed(KEY_ALT),active and Input.is_key_pressed(KEY_SHIFT),active and Input.is_key_pressed(KEY_CTRL))
@@ -196,12 +198,24 @@ func advance(dt: float, axes: Vector2, focus: bool, planted: bool, intense: bool
 	if dart:
 		combat.dash_time -= dt
 		velocity = combat.dash_velocity
+	var bounced := false
 	move_and_slide()
+	if combat and combat.garden and not dart and airborne and vertical<0 and combat.spring_lock<=0:
+		for i in get_slide_collision_count():
+			var contact := get_slide_collision(i)
+			var gob = combat.garden.gob
+			if contact.get_collider()==gob and gob.hp>0 and contact.get_normal().y>0.55:
+				gob.impact(Vector3.DOWN*3)
+				combat.rebound()
+				bounced = true
+				break
 	if dart:
 		if get_slide_collision_count()>0:
 			combat.dash_contact(get_slide_collision(0).get_collider())
 		if combat.dash_time<=0:
-			velocity *= 0.23
+			bounced = combat.spring_lock>0 and not combat.dash_used
+			if not bounced:
+				velocity *= 0.23
 			motion.launch = Vector3(velocity.x,0,velocity.z)
 	planar = Vector3(velocity.x,0,velocity.z)
 	motion.travel = planar
@@ -209,7 +223,7 @@ func advance(dt: float, axes: Vector2, focus: bool, planted: bool, intense: bool
 		motion.carry = 0
 		if airborne:
 			motion.launch = planar
-	if is_on_floor() and airborne:
+	if is_on_floor() and airborne and not bounced:
 		landing = clampf(-vertical/10,0.25,1)
 		airborne = false
 	elif not is_on_floor() and not airborne:

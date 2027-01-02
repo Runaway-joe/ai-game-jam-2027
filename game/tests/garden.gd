@@ -88,7 +88,7 @@ func run() -> void:
 	check(w.mode==w.THROWN,"air throw")
 	for i in 25:
 		w._physics_process(dt)
-	check(c.targets[0].remaining>0 and w.mode==w.STUCK,"pierce and embed")
+	check(c.targets[0].hp==1 and w.mode==w.STUCK,"pierce and embed")
 	w.recall()
 	for i in 35:
 		w._physics_process(dt)
@@ -105,7 +105,7 @@ func run() -> void:
 	c.test_shot()
 	for i in 32:
 		c.tick_shots(dt)
-	check(w.mode==w.LOST,"unblocked hit")
+	check(w.mode==w.ESCAPING and level.hp==2,"unblocked hit drops sword and costs HP")
 	p.airborne = false
 	c.previous = false
 	c.command(dt,true,false,false,true)

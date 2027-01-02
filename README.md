@@ -4,13 +4,22 @@
 
 **Can one person use OpenAI’s tools to build a competitive game jam entry from scratch?**
 
-Joe ([@Runaway-joe](https://github.com/Runaway-joe)) is the sole human developer. He sets the creative direction, evaluates the work and makes the final decisions. The target is the 2027 Asmongold AI Game Jam. The planned engine is Godot.
+Joe ([@Runaway-joe](https://github.com/Runaway-joe)) is the sole human developer. He sets the creative direction, evaluates the work and makes the final decisions. The target is the 2027 Asmongold AI Game Jam. The project runs in Godot 4.8.
 
 Joe wants to see how far ChatGPT and Codex can take a task from an idea to a working result. Their intended roles include research, design discussion, programming, testing, troubleshooting and documentation. This journal records which tasks they actually complete, where Joe steps in and what happens when the tools get something wrong.
 
-## Play Falling Garden · v0.5
+## Play Falling Garden · v0.6
 
 Open [game/project.godot](game/project.godot) in Godot 4.8 Standard. Press **F5**. The standalone game starts fullscreen. Move with **WASD**, orbit with the mouse, and zoom with the wheel. **R** restarts the scene. **Esc** releases the pointer. Click to resume.
+
+### First encounter
+
+Both fighters have 3 HP. **G** restores Gobby and his gear in place of the previous opponent. **R** reloads the island. **T** sends a test shot. Esc also pauses combat while the pointer is free.
+
+- Watch the enemy bar for intent, HP and accumulating tilt. A gold dot marks assisted aim. Try approaching, stomping, or sprinting away. Gobby throws after losing ground for 1.25 seconds with clear sight. An unarmed roll can be interrupted.
+- Hold Ctrl + left mouse to catch an incoming spear. Aim, then release either control to redirect it. Hold Shift at release for longer powered flight. An incoming spear takes priority over blade recall.
+- A punch, unarmed dart, stomp, spear or earth shot of at least 75% mass costs 1 HP. An armed dart, cut or thrown blade costs 2. Smaller jabs affect balance. A full stone on recall carries instead of damaging. Pull and pin do no direct damage.
+- A fall beyond four player heights (7.52 m) costs 1 HP plus another per additional metre. A glide or ledge catch can save you. Each lost HP leaves a blood mark when ground is available.
 
 ### Island playtest
 
@@ -18,9 +27,9 @@ Walk close to the two chests on the raised platforms. The lower one pays 100 gol
 
 - On foot, left click to step into a punch or sword cut. Add Shift for a heavy attack.
 - With the sword, hold Shift + Space through the apex for a second drive. Hold Space while descending to glide. Release Shift early to skip the drive. Wall kicks recharge it.
-- In the air, Alt + left mouse throws the blade through the dummy. Recall it even after it sticks. Use T to test a hit. An unblocked hit breaks the equipped blade.
+- In the air, Alt + left mouse throws the blade through Gobby. Recall it even after it sticks. Taking damage drops the equipped blade and costs HP. The dropped blade restarts its flight. A deliberately thrown blade can stick.
 - Quick earth shots dig a narrow hole. Charge to spread excavation across more soil. Try harvesting an embedded step. Stone platforms and bedrock provide no dirt.
-- Falling costs a life. Gold, terrain and steps persist and the sword chest refills. The third fall or R resets everything.
+- Falling off the island or running out of HP costs a life. Gobby keeps his HP. Gold, terrain and steps persist and the sword chest refills. The third death or R resets everything.
 
 For the original lab with three dummies and unlimited dirt, open [court.tscn](game/court.tscn) and press F6.
 
@@ -179,3 +188,16 @@ Joe's five-minute playtest showed him building a bridge back from a distant mesa
 Codex built the floating island, chests, soil, melee, flying sword, procedural poses, sound effects, HUD and life cycle. The chase currently flies across the island on a set heading. The soil uses 1 m columns, 5 m deep. The final charge determines the footprint at release. Excavation cannot form tunnels. Material is finite, but accounting is approximate. Spent debris and shots that leave the world can disappear. The dummy remains passive, so T supplies the incoming test hit.
 
 A remote gathering test exposed a ray hitting its own destination. Codex corrected the obstruction check and ran Godot 4.8 on Linux. All 161 checks passed across movement (61), traversal (24), combat and animation (47), and garden (29). Run each from the game folder with `godot --headless --script tests/garden.gd`, substituting the other suite names as needed. The opening view was reviewed in a software render. Chase difficulty, airborne input timing and Windows performance still need Joe's playtest.
+
+
+### January 1, 2027 — Patch 06 · Gobby
+
+Joe supplied **9:18 AM Central** as the start of work. The [first commit](https://github.com/Runaway-joe/ai-game-jam-2027/commit/97bd0dd9bceaee1586412c8b9051eb1639e2408c) followed at 10:01:25 AM. The [first playable](https://github.com/Runaway-joe/ai-game-jam-2027/commit/e6816c7017b62e106a6767cac01382a1b0496cfa) landed at 11:55:57 AM and [Falling Garden](https://github.com/Runaway-joe/ai-game-jam-2027/commit/681ec88737bace41d9cb99b39a7b1df4c1163e60) at 5:33:08 PM. That is 8 hours 15 minutes 8 seconds elapsed from Joe's start to v0.5, including breaks. The initial fourteen-day mechanics window ends January 15 at 9:18 AM Central.
+
+Joe's v0.5 recording showed excavation, step making, sword pursuit and aerial movement. He enjoyed playing and disliked the notification sounds. He designed the three-point health economy, the balance response to rapid impacts, conditional spear throws, interruptible proximity dodges, the consequences of dropping equipment and the airborne sword accident. He wants the special interaction shown in a trailer and left for discovery in play.
+
+Codex implemented the opponent, model, actions, terrain-aware pursuit, weapon and health rules, flight transition, blood, torchlight, water, HUD and 13 original procedural sound effects. Gobby runs at 6.45 m/s between the player's 5 m/s walk and 8 m/s sprint. His evasive roll has 0.75 seconds of recovery. A knockdown lasts one second. The blade restarts its chest flight after either ending of the accident. A dart during the ascent launches Gobby, does 2 damage and refreshes the player's dart. The old court still uses training dummies.
+
+Testing exposed a full stone hitting its released passenger. Codex marked that passenger as already contacted and added a regression check. The first lighting preview also showed instant aggression at spawn. Reducing detection range to 4.65 m gives time to observe the patrol. Godot 4.8 on Linux passed 209 checks across movement, traversal, combat, garden and Gobby. Run `godot --headless --fixed-fps 60 --script tests/gobby.gd` from game, substituting each suite name. Headless runs build the sound bank but skip playback. A separate software-rendered run confirmed nonzero audio output. Windows performance, audio quality, timing and encounter difficulty still await Joe's playtest.
+
+Limitations include a one-metre routing grid, cosmetic fire and water, and a 96-mark blood history. G reuses the opponent and torch. Life loss refills the sword chest. No music or third-party game assets were added.

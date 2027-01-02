@@ -1,11 +1,12 @@
 extends Node3D
 const G = preload("res://shapes.gd")
-enum { LOST, ESCAPING, HELD, THROWN, STUCK, RETURNING }
+enum { LOST, ESCAPING, HELD, THROWN, STUCK, RETURNING, STOLEN }
 var mode := LOST
 var c
 var p
 var rotor: Node3D
 var second: Node3D
+var powered := 0.0
 var speed := Vector3.ZERO
 var age := 0.0
 var struck := {}
@@ -77,12 +78,14 @@ func release_pull() -> void:
 		mode = ESCAPING if last_mode==ESCAPING else THROWN
 		speed = Vector3(0.58,2,2.1) if mode==ESCAPING else speed*0.45
 
-func toss() -> void:
+func toss(boost := false) -> void:
 	mode = THROWN
 	drive = 0
 	glide = false
 	global_position = c.chest()
-	speed = global_position.direction_to(c.aim_point)*23
+	powered = 50 if boost else 25
+	speed = global_position.direction_to(c.aim_point)*(32 if boost else 23)
+	c.garden.sound.play_at("swish",global_position)
 	struck.clear()
 	p.model.throw_time = 0.27
 
@@ -90,6 +93,7 @@ func strike(intense: bool) -> void:
 	if swing>0:
 		return
 	heavy = intense
+	c.garden.sound.play_at("swish",c.chest())
 	swing = 0.46 if heavy else 0.32
 	direction = c.aim_point-c.chest()
 	direction.y = 0
@@ -106,10 +110,12 @@ func lunge() -> Vector3:
 func impact() -> void:
 	var reach := (2.65 if mode==HELD else 1.38)+(0.38 if heavy else 0.0)
 	for d in c.targets:
-		var center: Vector3 = d.global_position+Vector3.UP
+		if d.hp<=0:
+			continue
+		var center: Vector3 = d.global_position+Vector3.UP*0.77
 		var delta: Vector3 = center-c.chest()
 		if delta.length()<=reach and delta.normalized().dot(direction)>(0.2 if heavy else 0.54) and c.trace(c.chest(),center).is_empty():
-			d.impact(direction*(9 if heavy else 5)*(1.45 if mode==HELD else 1.0)+Vector3.UP*3)
+			d.impact(direction*(9 if heavy else 5)*(1.45 if mode==HELD else 1.0)+Vector3.UP*3,2 if mode==HELD else 1)
 			c.garden.notify("Wind cut" if mode==HELD else "Strike",125)
 
 func flight(dt: float, space: bool, shift: bool) -> void:
@@ -155,18 +161,20 @@ func animate(dt: float) -> void:
 		else:
 			global_position = elbow.to_global(Vector3(0,-0.337,0))
 			global_basis = Basis(Vector3.UP,p.model.rotation.y+arm.rotation.y)*Basis(Vector3.RIGHT,0.06 if swing>0 else 0.39)
-	var spinning := mode in [ESCAPING,RETURNING] or glide or drive>0
+	var spinning := mode in [ESCAPING,RETURNING] or mode==STOLEN or glide or drive>0
 	second.scale.z = move_toward(second.scale.z,1 if spinning else 0.001,dt*10)
 	second.visible = second.scale.z>0.01
 	rotor.rotation.y = rotor.rotation.y+dt*27 if spinning else 0.0
 
 func _physics_process(dt: float) -> void:
+	if c.garden.freeze>0 or not p.active:
+		return
 	swing = maxf(0,swing-dt)
 	if hit_pending and swing<=(0.34 if heavy else 0.23):
 		hit_pending = false
 		impact()
 	animate(dt)
-	if mode in [HELD,LOST]:
+	if mode in [HELD,LOST,STOLEN]:
 		return
 	age += dt
 	var start := global_position
@@ -186,7 +194,8 @@ func _physics_process(dt: float) -> void:
 		speed = start.direction_to(dest)*18
 		global_position = dest
 	elif mode==THROWN:
-		speed.y -= dt*7
+		powered -= speed.length()*dt
+		speed.y -= dt*23*smoothstep(0,4,-powered)
 		var end := start+speed*dt
 		var hit: Dictionary = c.trace(start,end)
 		global_position = hit.position+hit.normal*0.13 if hit else end
@@ -196,9 +205,9 @@ func _physics_process(dt: float) -> void:
 			mode = STUCK
 	if mode in [THROWN,STUCK,RETURNING]:
 		for d in c.targets:
-			var center: Vector3 = d.global_position+Vector3.UP
-			if not struck.has(d) and center.distance_to(Geometry3D.get_closest_point_to_segment(center,start,global_position))<0.87:
-				d.impact(speed.normalized()*9+Vector3.UP*3)
+			var center: Vector3 = d.global_position+Vector3.UP*0.77
+			if d.hp>0 and not struck.has(d) and center.distance_to(Geometry3D.get_closest_point_to_segment(center,start,global_position))<0.87:
+				d.impact(speed.normalized()*9+Vector3.UP*3,2)
 				struck[d] = true
 	if global_position.y < -7:
 		lose()
@@ -207,14 +216,3 @@ func _physics_process(dt: float) -> void:
 		mode = HELD
 		focused = false
 		c.garden.notify("Wind sword",920)
-
-func shatter() -> void:
-	for i in 12:
-		var chip := G.box(c.garden,global_position,Vector3(0.055,0.1,0.26),"89ffed" if i%3 else "ffd166")
-		var out := Vector3(sin(i*2.4),0.35+(i%4)*0.2,cos(i*2.4))
-		chip.rotation = out
-		var tween := chip.create_tween().set_parallel()
-		tween.tween_property(chip,"position",chip.position+out*1.6,0.32)
-		tween.tween_property(chip,"scale",Vector3.ZERO,0.36)
-		tween.chain().tween_callback(chip.queue_free)
-	lose()

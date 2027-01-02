@@ -24,7 +24,7 @@ func _draw() -> void:
 	var origin := (size*0.065).round()
 	draw_rect(Rect2(origin,Vector2(324,120)),INK)
 	draw_rect(Rect2(origin,Vector2(4,120)),MINT)
-	label(origin+Vector2(19,24),"FALLING GARDEN    /    05" if player.combat and player.combat.garden else "FOOTWORK    /    04",14,MINT)
+	label(origin+Vector2(19,24),"FALLING GARDEN    /    06" if player.combat and player.combat.garden else "FOOTWORK    /    04",14,MINT)
 	label(origin+Vector2(18,57),m.flight_name if player.airborne else m.NAMES[m.mode],26)
 	label(origin+Vector2(203,55),"%4.1f m/s" % speed,19,GOLD)
 	for i in 3:
@@ -58,7 +58,7 @@ func _draw() -> void:
 		draw_rect(Rect2(origin+Vector2(0,124),Vector2(324,38)),INK)
 		label(origin+Vector2(18,149),status,17,GOLD)
 		label(origin+Vector2(220,149),"T  Test hit",14,MINT)
-		if not player.locked and c.selected:
+		if not player.locked and c.selected and not c.garden:
 			var at: Vector3 = c.selected.global_position+Vector3.UP*2.22
 			if not player.camera.is_position_behind(at):
 				draw_arc(player.camera.unproject_position(at),8,0,TAU,20,GOLD,3,true)
@@ -66,6 +66,25 @@ func _draw() -> void:
 	if c and c.garden:
 		var garden = c.garden
 		var w = garden.wind
+		var gob = garden.gob
+		var coral := Color("ff7965")
+		if garden.hurt_time>0:
+			draw_rect(Rect2(Vector2.ZERO,size),Color(1,0.13,0.07,garden.hurt_time*0.42))
+		draw_rect(Rect2(origin+Vector2(0,166),Vector2(324,41)),INK)
+		label(origin+Vector2(18,192),"HP",15,WHITE)
+		for i in 3:
+			draw_rect(Rect2(origin+Vector2(54+39*i,180),Vector2(35,12)),MINT if garden.hp>i else Color("425764"))
+		label(origin+Vector2(197,192),"G   Respawn foe",14,GOLD)
+		var head: Vector3 = gob.position+Vector3.UP*1.99
+		if gob.hp>0 and not player.camera.is_position_behind(head):
+			var bar: Vector2 = player.camera.unproject_position(head).round()-Vector2(52,15)
+			if c.selected==gob:
+				draw_circle(bar+Vector2(52,-7),4,GOLD)
+			draw_rect(Rect2(bar,Vector2(104,36)),INK)
+			label(bar+Vector2(8,15),gob.state.to_upper(),12,GOLD if gob.state in ["Lunge","Thrust","Throw"] else WHITE)
+			for i in 3:
+				draw_rect(Rect2(bar+Vector2(8+i*30,20),Vector2(28,7)),coral if gob.hp>i else Color("425764"))
+			draw_rect(Rect2(bar+Vector2(8,30),Vector2(88*gob.tilt,3)),GOLD)
 		var box := Vector2(size.x-origin.x-270,origin.y)
 		draw_rect(Rect2(box,Vector2(270,52)),INK)
 		draw_rect(Rect2(box,Vector2(4,52)),GOLD)
@@ -74,12 +93,14 @@ func _draw() -> void:
 		hint = "LMB   Strike     Shift + LMB   Heavy     Alt + LMB   Dig / fire     Ctrl + LMB   Pull / shield     Air + Shift + LMB   Dart"
 		if w.mode==w.HELD:
 			hint = "LMB   Cut     Hold Shift + Space   Second drive     Hold Space   Glide     Air + Alt + LMB   Throw"
-		elif w.mode!=w.LOST:
+		elif w.mode not in [w.LOST,w.STOLEN]:
 			hint = "Ctrl + LMB   Recall blade     RMB   Focus     LMB   Strike"
 			if not player.camera.is_position_behind(w.position):
 				var spot: Vector2 = player.camera.unproject_position(w.position)
 				draw_arc(spot,16,0,TAU,32,INK,4,true)
 				draw_arc(spot,16,0,TAU,32,MINT,2,true)
+		if gob.spear.mode in [gob.spear.CAPTURED,gob.spear.RECALL]:
+			hint = "Spear caught     RMB   Aim     Release LMB   Throw     Shift   Intensify"
 		if garden.timer>0:
 			draw_rect(Rect2(box+Vector2(0,55),Vector2(270,38)),INK)
 			label(box+Vector2(15,80),garden.notice,16,GOLD)

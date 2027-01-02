@@ -24,3 +24,6 @@ Planned image direction: anime action still, elemental protagonist using air-dri
 
 ## Change log
 - Authorized addition: docs/design/CHATGPT_JOURNAL.md on main. No game source modifications intended.
+
+## Entry 005: First image rejected; gameplay screenshot direction
+Owner rejected the first anime illustration and corrected the enemy identity: the opponent is a goblin, not a human rival. Owner requests an in-game screenshot aesthetic. Assistant proposed third-person gameplay camera, stylized 3D anime cel shading, stone and air combat, readable playable terrain and believable scale. Owner replied “agree go,” authorizing this journal update and revised image in chat. Exact character modeling, HUD and composition remain exploratory; no game source or image assets changed in the repository.

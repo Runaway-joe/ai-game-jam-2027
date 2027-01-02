@@ -12,14 +12,30 @@ float noise(vec2 p){
 float clouds(vec2 p){
 	return noise(p)*.56+noise(p*2.1)*.27+noise(p*4.3)*.12+noise(p*9.)*.05;
 }
+// A late sun over the western islands. Match the key light on the court.
 void sky(){
-	vec3 d=EYEDIR;
-	float h=abs(d.y);
-	vec3 sky_color=mix(vec3(.71,.83,1.),vec3(.072,.32,.78),smoothstep(0.,.67,h));
-	if(d.y<0.)sky_color=mix(vec3(.81,.9,1.),vec3(.34,.53,.84),h);
-	vec2 uv=d.xz/(h+.06)*2.1;
-	float n=clouds(uv);
-	float body=smoothstep(.5,.6,n);
-	vec3 cloud=mix(vec3(.48,.64,.9),vec3(1.,.99,.96),smoothstep(.38,.61,clouds(uv+vec2(.08,-.12))));
-	COLOR=mix(sky_color,cloud,body*smoothstep(.01,.13,h));
+	vec3 d = normalize(EYEDIR);
+	vec3 sun = normalize(vec3(-.528,.545,-.652));
+	float toward = max(dot(sun,d),0.);
+	float h = max(d.y,0.);
+	vec3 horizon = mix(vec3(.82,.84,.92),vec3(1.,.775,.56),pow(toward,3.));
+	vec3 sky_color = mix(horizon,vec3(.205,.49,.79),smoothstep(.0,.41,h));
+	sky_color = mix(sky_color,vec3(.059,.209,.50),smoothstep(.32,1.,h));
+	if (d.y<0.){
+		sky_color = mix(horizon,vec3(.36,.48,.7),smoothstep(0.,.65,-d.y));
+	}
+	vec2 p = d.xz/(abs(d.y)+.12)*vec2(1.46,2.32);
+	float bank = clouds(p);
+	float mass = smoothstep(.49,.65,bank);
+	float shadow = clouds(p+vec2(-.085,.122));
+	float edge = smoothstep(.12,.51,.51-shadow+.5*bank);
+	vec3 shade = mix(vec3(.45,.54,.735),vec3(.74,.77,.89),edge);
+	float light = smoothstep(.01,.136,bank-shadow+.033);
+	vec3 cloud = mix(shade,vec3(1.,.897,.724),light*.9);
+	cloud += vec3(.16,.086,.035)*pow(toward,7.);
+	float fade = smoothstep(.017,.145,abs(d.y));
+	vec3 color = mix(sky_color,cloud,mass*fade*.94);
+	color += vec3(.42,.24,.083)*pow(toward,18.);
+	color = mix(color,vec3(1.,.97,.826),smoothstep(.9991,.99938,toward));
+	COLOR = color;
 }

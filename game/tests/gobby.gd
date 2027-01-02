@@ -234,7 +234,12 @@ func run() -> void:
 	for i in 15:
 		w._physics_process(DT)
 	check(w.speed.y< -1,"gravity after powered flight")
-	check(level.sound.bank.size()==14,"audio patches")
+	check(level.sound.bank.size()==17,"audio patches")
+	check(level.sound.bank.rotor.loop_end==22050 and level.sound.bank.rotor.loop_mode==AudioStreamWAV.LOOP_FORWARD,"rotor has a dedicated loop")
+	check(level.sound.bank.land.data!=level.sound.bank.stone.data,"landings have a separate voice")
+	for kind in level.sound.LEVELS:
+		var cue: AudioStreamWAV = level.sound.bank[kind]
+		check(cue.data.size()>0 and cue.data.decode_s16(0)==0,"valid attack for "+kind)
 	check(level.sound.bank.breeze.loop_end==88200 and level.sound.bank.breeze.loop_mode==AudioStreamWAV.LOOP_FORWARD,"four second wind loop")
 	print(checks," Gobby checks, ",failures," failures")
 	quit(failures)

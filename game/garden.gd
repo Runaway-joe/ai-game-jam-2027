@@ -11,22 +11,22 @@ func _ready() -> void:
 	env.sky = Sky.new()
 	env.sky.sky_material = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("c7d7ff")
-	env.ambient_light_energy = .39
+	env.ambient_light_color = Color("a4bce8")
+	env.ambient_light_energy = .43
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
 	add_child(sun)
-	sun.rotation_degrees = Vector3(-48,-36,0)
+	sun.rotation_degrees = Vector3(-33,-141,0)
 	sun.shadow_enabled = true
-	sun.light_energy = .70
-	sun.light_color = Color("fff0d4")
-	sun.shadow_opacity = .78
+	sun.light_energy = .64
+	sun.light_color = Color("ffdcac")
+	sun.shadow_opacity = .88
 	env.fog_enabled = true
-	env.fog_light_color = Color("b4d7ff")
-	env.fog_density = .008
-	env.fog_sky_affect = .06
+	env.fog_light_color = Color("abbcda")
+	env.fog_density = .011
+	env.fog_sky_affect = .02
 	sun.directional_shadow_max_distance = 55
 	add_child(preload("res://horizon.gd").new())
 	soil = preload("res://soil.gd").new()
@@ -38,7 +38,7 @@ func _ready() -> void:
 	platform(Vector3(1,2.45,-6),4,false)
 	for v in [Vector3(-10,3,-6),Vector3(-9,1.5,0),Vector3(10,4,3),Vector3(9,2,7),Vector3(7,5,-10)]:
 		obstacle(Vector3(v.x,-5,v.z),2.8,v.y+5,3.3)
-		G.drum(self,v,1.25,1.18,0.09,"76b894")
+		G.drum(self,v,1.25,1.18,0.09,"76b894").material_override = G.masonry(true,false)
 	landmarks()
 	combat = preload("res://combat.gd").new()
 	add_child(combat)
@@ -105,8 +105,13 @@ func platform(at: Vector3, width: float, treasure: bool) -> void:
 func notify(msg: String, hz: float) -> void:
 	timer = 2
 	notice = msg
-	if hz>0:
-		sound.play_at("coin" if hz>=740 else "rotor" if hz==410 else "stone",$Player.position)
+	# Second drive already has a tracked rotor. Avoid a second one-shot.
+	if hz>=740:
+		sound.play_at("coin",$Player.position)
+	elif hz==125:
+		sound.play_at("slam",$Player.position)
+	elif hz>0 and hz!=410:
+		sound.play_at("cloth",$Player.position)
 
 func fall_loss(distance: float) -> int:
 	return 0 if distance<=1.88*4 else 1+floori(distance-1.88*4)
@@ -200,12 +205,12 @@ func obstacle(at: Vector3, length: float, height: float, depth: float) -> void:
 	for side in [-1,1]:
 		for end in [-1,1]:
 			var corner := at+Vector3(side*(length*.5-.115),height*.5,end*(depth*.5-.115))
-			G.box(self,corner,Vector3(.25,height,.25),"b5aa96")
+			G.box(self,corner,Vector3(.25,height,.25),"a69787")
 			G.box(self,corner+Vector3.UP*(height*.5-.32),Vector3(.29,.12,.29),"946440")
 			G.box(self,corner+Vector3.UP*(height*.5-.55),Vector3(.28,.25,.28),"217275")
-	G.box(self,at+Vector3.UP*(height-0.12),Vector3(length+0.02,0.14,depth+0.02),"cba76a")
+	G.box(self,at+Vector3.UP*(height-0.12),Vector3(length+0.02,0.14,depth+0.02),"b99359")
 	for y in range(1,int(height)):
-		G.box(self,at+Vector3.UP*y,Vector3(length+0.01,0.018,depth+0.01),"9a9389")
+		G.box(self,at+Vector3.UP*y,Vector3(length+0.01,0.018,depth+0.01),"676579")
 
 # Broken stone gateposts and wind pennants mark the exposed island edges.
 func landmarks() -> void:
@@ -217,7 +222,7 @@ func landmarks() -> void:
 			G.drum(self,at+Vector3.UP*3.98,0.06,0.04,2.24,"593942")
 			G.drum(self,at+Vector3.UP*5.13,0.12,0,0.32,"ffba51")
 			for j in 8:
-				var flag := G.box(self,at+Vector3(0.09+j*0.18,4.65+sin(j*0.8)*0.07,cos(j*0.72)*0.12),Vector3(0.195,0.75-j*0.065,0.055),"fdcb67" if j==1 else "126783")
+				var flag := G.box(self,at+Vector3(0.09+j*0.18,4.65+sin(j*0.8)*0.07,cos(j*0.72)*0.12),Vector3(0.195,0.75-j*0.065,0.055),"fdcb67" if j==1 else "135267")
 				flag.rotation.y = sin(j*0.72)*0.4
 	for i in 4:
 		var cliff := G.pivot(self,Vector3.ZERO)

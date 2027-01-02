@@ -7,6 +7,11 @@ var gusts := []
 var clock := 0.0
 var was_air := false
 var drive := false
+var blade_stroke: MeshInstance3D
+var trail: Array[Vector3] = []
+var sweep_age := 0.0
+var sample_time := 0.0
+var rings: Array[MeshInstance3D] = []
 var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -28,6 +33,81 @@ func _ready() -> void:
 		add_child(ribbon)
 		gusts.append(ribbon)
 
+	blade_stroke = MeshInstance3D.new()
+	blade_stroke.mesh = ImmediateMesh.new()
+	blade_stroke.material_override = gusts[0].material_override
+	blade_stroke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(blade_stroke)
+	for i in 2:
+		var disc := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size = Vector2.ONE
+		disc.mesh = plane
+		var contact := ShaderMaterial.new()
+		contact.shader = preload("res://contact.gdshader")
+		disc.material_override = contact
+		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		disc.hide()
+		add_child(disc)
+		rings.append(disc)
+
+# Ground reference for jumps. This never becomes a collider or an aim target.
+func _physics_process(_dt: float) -> void:
+	var level = get_parent()
+	var c = level.combat
+	for i in 2:
+		var actor: Node3D = c.p if i==0 else level.gob
+		var disc := rings[i]
+		disc.hide()
+		if not actor.visible:
+			continue
+		var at := actor.global_position
+		var floor_hit: Dictionary = c.trace(at+U*.25,at-U*8.0)
+		if floor_hit.is_empty() or floor_hit.normal.y<.8:
+			continue
+		var height := clampf((at.y-floor_hit.position.y)/8.0,0.0,1.0)
+		disc.global_position = floor_hit.position+U*.012
+		disc.scale = Vector3.ONE*(.95+height*.61)
+		var contact := disc.material_override as ShaderMaterial
+		contact.set_shader_parameter("strength",lerpf(.42,.073,height))
+		disc.show()
+
+# Sample the hilt and tip at a fixed cadence. Break at teleports and pickups.
+func blade_sweep(dt: float, w) -> void:
+	var active: bool = w.mode==w.THROWN or (w.mode==w.HELD and w.swing>0 and not w.glide and w.drive<=0)
+	var mesh := blade_stroke.mesh as ImmediateMesh
+	if not active:
+		if not trail.is_empty():
+			trail.clear()
+			mesh.clear_surfaces()
+		sample_time = 0
+		sweep_age = 0
+		return
+	sample_time -= dt
+	if sample_time>0:
+		return
+	sample_time = maxf(0,sample_time+1.0/60.0)
+	sweep_age = minf(1.0,sweep_age+dt*13.0)
+	var origin: Vector3 = w.global_position
+	if not trail.is_empty() and trail[0].distance_to(origin)>1.8:
+		trail.clear()
+	var tip: Vector3 = w.rotor.to_global(Vector3.FORWARD*1.31)
+	trail.push_front(tip)
+	trail.push_front(origin)
+	if trail.size()>14:
+		trail.resize(14)
+	mesh.clear_surfaces()
+	if trail.size()<4:
+		return
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in range(0,trail.size(),2):
+		var fade := 1.0-float(i)/(trail.size()-2)
+		mesh.surface_set_color(Color(.05,.73,.8,.045*fade))
+		mesh.surface_add_vertex(trail[i].lerp(trail[i+1],.24))
+		mesh.surface_set_color(Color(.68,1.0,.94,.65*fade*sweep_age))
+		mesh.surface_add_vertex(trail[i+1])
+	mesh.surface_end()
+
 func burst(at: Vector3, strength: float, wind := false) -> void:
 	if get_child_count()>72:
 		return
@@ -48,6 +128,7 @@ func _process(dt: float) -> void:
 	var p = c.p
 	var w = world.wind
 	clock += dt
+	blade_sweep(dt,w)
 	if was_air and not p.airborne and not p.traversal.hanging:
 		burst(p.position,.62)
 	was_air = p.airborne
@@ -86,8 +167,8 @@ func _process(dt: float) -> void:
 			at.y = (i-1)*.19-f*(.26 if blade else .77)
 			if not blade:
 				at -= p.velocity.limit_length(15)*f*.077
-			var spread := U*.043*sin(PI*f)
-			mesh.surface_set_color(Color(.72,1,1,.73*sin(PI*f)))
+			var spread := U*(.057 if blade else .036)*sin(PI*f)
+			mesh.surface_set_color(Color(.52+f*.41,.91+f*.07,1,.67*sin(PI*f)))
 			mesh.surface_add_vertex(at+spread)
 			mesh.surface_add_vertex(at-spread)
 		mesh.surface_end()

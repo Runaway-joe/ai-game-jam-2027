@@ -8,7 +8,7 @@ Joe ([@Runaway-joe](https://github.com/Runaway-joe)) is the sole human developer
 
 Joe wants to see how far ChatGPT and Codex can take a task from an idea to a working result. Their intended roles include research, design discussion, programming, testing, troubleshooting and documentation. This journal records which tasks they actually complete, where Joe steps in and what happens when the tools get something wrong.
 
-## Play Falling Garden · v0.7
+## Play Falling Garden · v0.8
 
 Open [game/project.godot](game/project.godot) in Godot 4.8 Standard. Press **F5**. The standalone game starts fullscreen. Move with **WASD**, orbit with the mouse, and zoom with the wheel. **R** restarts the scene. **Esc** releases the pointer. Click to resume.
 
@@ -215,3 +215,15 @@ The new HUD retains the old diagnostics on F3. Wind ribbons, fragments, shield d
 The first live perch test failed at one of four platforms. Gobby got stuck between pillars. Codex added lateral movement and clearance checks, then recorded all four launches in a regression suite. Throwing still requires line of sight at release. The AI uses local estimates of reachability and can still struggle on modified terrain.
 
 Validation in Godot 4.8 covered 217 checks across movement, traversal, combat, garden, Gobby and perches, including the four new chase scenarios. Run the additional suite from game with `godot --headless --fixed-fps 60 --script tests/perches.gd`. Codex inspected software-rendered gameplay and staged close-up frames and checked audio output by capture. Windows performance, perceived sound quality and combat readability await Joe's playtest.
+
+### January 1, 2027 — Patch 08 · Late afternoon in the garden
+
+Joe's capture finally showed Gobby stealing the Wind Sword and taking off. It also showed a tree blocking the camera during the approach, pale surfaces losing detail in direct light and a loud burst each time the hero landed. Joe approved a presentation pass. The recurring case of Gobby landing on the hero's head remains a separate gameplay issue.
+
+Codex adjusted the sun angle, sky, atmospheric haze, stone weathering and character shading. The three nearby trees have irregular crowns and branches that fade along the camera's line to the player. The pool and distant falls have animated surfaces. Torch halos, soft ground shadows, clothing details and a short trail sampled from the Wind Sword's actual movement help distinguish characters and actions. These effects add no new platforms or hitboxes.
+
+The game still builds its own sounds in Godot. Codex reworked the noise filters, impact envelopes and nonverbal goblin calls, separated boots and cloth from rock impacts, and gave sword swings their own cue. Landings respond to descent speed. One looping rotor follows the sword. Torches now play quiet, irregular sounds from the nearest flame. The new audio tests check the rotor loop, distinct landing data and the start of each cue. No recorded samples or music were added.
+
+**Verification status.** The editing environment failed to start, so Codex worked directly from the Patch 07 GitHub revision. Static checks covered resource references, audio trigger names, delimiters, indentation and selected gameplay lines. A separate JavaScript simulation of the 17 sound formulas used a different noise generator. The individual cues and 64 simulated overlapping mixes stayed below full scale. The simulation does not model Godot's spatial playback or audio driver. Codex could not run the Godot suites, compile the shaders or inspect the new build in motion. Patch 07's test count applies only to that revision.
+
+**Playtest focus.** Orbit close to the tree while watching Gobby, then compare a short hop, a high landing and a stone impact. Catch the Wind Sword and listen through the transition from powered lift to glide. Watch for foliage artifacts, excessive torch brightness, audio dropouts and changes in frame rate.

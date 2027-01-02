@@ -27,7 +27,7 @@ func _draw() -> void:
 	var origin := (size*0.065).round()
 	draw_rect(Rect2(origin,Vector2(324,120)),INK)
 	draw_rect(Rect2(origin,Vector2(4,120)),MINT)
-	label(origin+Vector2(19,24),"FALLING GARDEN    /    07" if player.combat and player.combat.garden else "FOOTWORK    /    04",14,MINT)
+	label(origin+Vector2(19,24),"FALLING GARDEN    /    08" if player.combat and player.combat.garden else "FOOTWORK    /    04",14,MINT)
 	label(origin+Vector2(18,57),m.flight_name if player.airborne else m.NAMES[m.mode],26)
 	label(origin+Vector2(203,55),"%4.1f m/s" % speed,19,GOLD)
 	for i in 3:

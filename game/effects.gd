@@ -16,7 +16,7 @@ func bright(mesh, color: String) -> void:
 	var mat = mesh.material_override.duplicate()
 	mat.emission_enabled = true
 	mat.emission = Color(color)
-	mat.emission_energy_multiplier = 1.4
+	mat.emission_energy_multiplier = 1.1
 	mesh.material_override = mat
 
 func torch(parent: Node3D, at: Vector3, size: float) -> Node3D:
@@ -30,11 +30,11 @@ func torch(parent: Node3D, at: Vector3, size: float) -> Node3D:
 	var light := OmniLight3D.new()
 	wick.add_child(light)
 	light.position.y = 0.27
-	light.light_color = Color("ff863a")
-	light.omni_range = 6.7
-	light.omni_attenuation = 1.15
+	light.light_color = Color("ff8d43")
+	light.omni_range = 5.1
+	light.omni_attenuation = 1.32
 	for i in 3:
-		var fire := G.drum(wick,Vector3(0.07*(i-1),0.19,0),0.121,0,0.43+i*0.09,"f86817",6)
+		var fire := G.drum(wick,Vector3(0.07*(i-1),0.19,0),0.098,0,0.405+i*0.082,"f86817",6)
 		bright(fire,"ff4405")
 	var core := G.drum(wick,U*0.084,0.164,0.022,0.31,"fff686",7)
 	bright(core,"ffce44")
@@ -46,8 +46,18 @@ func torch(parent: Node3D, at: Vector3, size: float) -> Node3D:
 		else:
 			bit.material_override = bit.material_override.duplicate()
 			bit.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			bit.material_override.albedo_color = Color(.63,.56,.53,.28)
+			bit.material_override.albedo_color = Color(.51,.48,.47,.22)
 		motes.append(bit)
+	var halo := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.58,1.58)
+	halo.mesh = quad
+	var glow := ShaderMaterial.new()
+	glow.shader = preload("res://hearth.gdshader")
+	halo.material_override = glow
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wick.add_child(halo)
+	halo.position.y = .23
 	fires.append([wick,light,motes])
 	return body
 
@@ -64,12 +74,8 @@ func _ready() -> void:
 	pool = G.pivot(self,Vector3(-3,0.025,2))
 	var disk := G.drum(pool,Vector3.ZERO,1.29,1.28,0.021,"358fba",24)
 	disk.scale.z = 0.65
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("57b6cb")
-	mat.roughness = 0.09
-	mat.metallic = 0.37
-	mat.rim_enabled = true
-	mat.rim = .61
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://spring.gdshader")
 	disk.material_override = mat
 	for i in 9:
 		var a := i*2.4
@@ -134,13 +140,14 @@ func _physics_process(dt: float) -> void:
 	for i in fires.size():
 		var wick = fires[i][0]
 		var flicker := sin(clock*14+i*6.7)*0.12+sin(clock*23+i)*0.08
-		fires[i][1].light_energy = 1.36+flicker*1.7
+		fires[i][1].light_energy = (1.76+flicker*1.29)*minf(1.0,wick.global_basis.x.length())
 		for j in 3:
 			var flame = wick.get_child(j+1)
 			flame.scale.y = 1+flicker+sin(j+clock*9)*0.21
-			flame.rotation.z = sin(j+clock*8)*0.26
+			flame.rotation.z = sin(j+clock*8)*0.23-.135
+			flame.rotation.x = sin(j*2.4+clock*6)*.16
 		for j in 8:
 			var bit = fires[i][2][j]
 			var life := fmod(clock*(0.68+j*0.061)+j*0.37+i,1.0)
-			bit.position = Vector3(sin(clock*4+j)*0.16,life*1.26+0.15,cos(clock*4+j)*0.13)
+			bit.position = Vector3(sin(clock*4+j)*.129+life*life*.34,life*1.26+.15,cos(clock*4+j)*.115)
 			bit.scale = Vector3.ONE*.024*(1-life if j<5 else sin(PI*life)*2.7)

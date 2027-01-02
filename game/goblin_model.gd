@@ -15,12 +15,12 @@ var roll := 0.0
 
 func _ready() -> void:
 	torso = G.pivot(self,U*0.43)
-	G.drum(torso,U*0.14,0.235,0.165,0.42,"702e37",7)
+	G.drum(torso,U*0.14,0.235,0.165,0.42,"733438",7)
 	G.drum(torso,U*0.045,0.236,0.22,0.09,"412738")
 	G.box(torso,Vector3(0,0.05,-0.227),Vector3(0.095,0.075,0.02),"f5ac45")
-	G.drum(torso,U*0.34,0.245,0.19,0.12,"e9592d",8)
+	G.drum(torso,U*0.34,0.245,0.19,0.12,"d8582f",8)
 	head = G.pivot(torso,Vector3(0,0.54,-0.085))
-	G.drum(head,Vector3.ZERO,0.24,0.295,0.32,"81bd4b",8)
+	G.drum(head,Vector3.ZERO,0.24,0.295,0.32,"86b94d",8)
 	G.drum(head,U*0.16,0.295,0.21,0.11,"a0ce53",8)
 	G.drum(head,U*0.24,0.075,0.05,0.09,"e98a35",6)
 	G.drum(head,U*0.335,0.09,0.01,0.14,"512337",6).rotation.x = 0.5
@@ -48,7 +48,11 @@ func _ready() -> void:
 		G.drum(arm,-U*0.16,0.065,0.083,0.34,"81bd4b")
 		G.drum(arm,-U*0.245,0.08,0.08,0.086,"4d3230")
 		var hand := G.pivot(arm,-U*0.33)
-		G.box(hand,Vector3.ZERO,Vector3.ONE*0.149,"85bc4c")
+		G.oval(hand,Vector3.ZERO,Vector3(.158,.16,.174),"88b950")
+		for digit in 3:
+			G.oval(hand,Vector3(-side*.045,-.042,digit*.039-.04),Vector3(.103,.091,.051),"97c555")
+		G.oval(arm,Vector3.ZERO,Vector3(.191,.188,.196),"905033")
+		G.drum(leg,-U*.32,.085,.091,.027,"c58946",8)
 		if side>0:
 			right = hand
 		else:
@@ -59,6 +63,10 @@ func _ready() -> void:
 		G.drum(arm,-U*.073,.118,.113,.031,"efa637")
 	G.oval(head,Vector3(0,.164,.054),Vector3(.63,.348,.583),"703c2e")
 	G.drum(head,U*.147,.318,.309,.049,"512737",10)
+	for j in 7:
+		var a := j*.37-1.11
+		var stitch := G.box(head,Vector3(sin(a)*.315,.154,-cos(a)*.315),Vector3(.015,.03,.012),"ce8c49")
+		stitch.rotation = Vector3(0,-a,.35)
 	G.box(torso,Vector3(0,.205,-.197),Vector3(.081,.379,.048),"402432").rotation.z = .83
 	G.enamel(self)
 

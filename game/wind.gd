@@ -88,7 +88,7 @@ func toss(boost := false) -> void:
 	global_position = c.chest()
 	powered = 50 if boost else 25
 	speed = global_position.direction_to(c.aim_point)*(32 if boost else 23)
-	c.garden.sound.play_at("swish",global_position)
+	c.garden.sound.play_at("blade",global_position)
 	struck.clear()
 	p.model.throw_time = 0.27
 
@@ -96,7 +96,7 @@ func strike(intense: bool) -> void:
 	if swing>0:
 		return
 	heavy = intense
-	c.garden.sound.play_at("swish",c.chest())
+	c.garden.sound.play_at("blade" if mode==HELD else "swish",c.chest())
 	swing = 0.46 if heavy else 0.32
 	direction = c.aim_point-c.chest()
 	direction.y = 0
